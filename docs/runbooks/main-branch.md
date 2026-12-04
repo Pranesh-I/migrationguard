@@ -12,3 +12,5 @@ If the private repository's plan does not support enforcement, the repository ow
 4. Verify the changed files and choose **Squash and merge**.
 
 Keep the repository private when applying the fallback. Recheck ruleset eligibility when the plan or organization changes.
+
+GitHub returned HTTP 403 with a plan restriction for this private repository on December 4, 2026. The checklist is the current merge gate. GitHub can enforce the squash merge method on this repository, and the owner verifies the four checks and discussions before merging.
