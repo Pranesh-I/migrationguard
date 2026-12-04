@@ -8,6 +8,7 @@ from fastapi import Cookie, Depends, Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.schemas.common import Slug
 from app.core.errors import ApiError
 from app.core.security import SESSION_COOKIE
 from app.db.models import Membership, Organization, User
@@ -40,7 +41,7 @@ class OrgAccess:
 
 
 def org_access(
-    db: DB, user: CurrentUser, org: Annotated[str, Path(max_length=63)]
+    db: DB, user: CurrentUser, org: Annotated[Slug, Path()]
 ) -> OrgAccess:
     row = db.execute(
         select(Organization, Membership.role)

@@ -1,15 +1,20 @@
 from datetime import UTC, datetime
 from typing import Annotated
-from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.api.deps import optional_account
+from app.api.deps import DB, PresentedSession, optional_account
+from app.api.errors import error_responses
+from app.api.schemas.auth import (
+    AcceptInvitationRequest,
+    AccountResponse,
+    CsrfResponse,
+    LoginRequest,
+    MembershipResponse,
+    RegisterRequest,
+)
 from app.core.errors import ApiError
 from app.core.security import (
-    SESSION_COOKIE,
     clear_auth_cookies,
     issue_csrf_token,
     limit_auth,
@@ -18,57 +23,10 @@ from app.core.security import (
 )
 from app.core.settings import Settings
 from app.db.models import User
-from app.db.session import request_session
 from app.domain import auth, membership
+from app.domain.policy import Role
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-AuthDB = Annotated[Session, Depends(request_session, scope="function")]
-PresentedSession = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
-
-
-class LoginRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
-
-    email: str = Field(
-        max_length=320,
-        pattern=r"^[a-z0-9.!#$%&'*+/=?^_{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$",
-    )
-    password: SecretStr = Field(min_length=1, max_length=128)
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize_email(cls, value: object) -> object:
-        return value.strip().lower() if isinstance(value, str) else value
-
-
-class RegisterRequest(LoginRequest):
-    password: SecretStr = Field(min_length=12, max_length=128)
-    org_slug: str = Field(max_length=63, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
-
-
-class AcceptInvitationRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
-
-    token: SecretStr = Field(min_length=1, max_length=64)
-    # Only needed when the invitee has no account yet.
-    password: SecretStr | None = Field(default=None, min_length=12, max_length=128)
-
-
-class MembershipResponse(BaseModel):
-    org_id: UUID
-    org_slug: str
-    role: str
-
-
-class AccountResponse(BaseModel):
-    id: UUID
-    email: str
-    memberships: list[MembershipResponse]
-
-
-class CsrfResponse(BaseModel):
-    csrf_token: str
-
 
 
 def _account(user: User) -> AccountResponse:
@@ -79,14 +37,14 @@ def _account(user: User) -> AccountResponse:
             MembershipResponse(
                 org_id=membership.org_id,
                 org_slug=membership.organization.slug,
-                role=membership.role,
+                role=Role(membership.role),
             )
             for membership in sorted(user.memberships, key=lambda item: item.organization.slug)
         ],
     )
 
 
-@router.get("/csrf", dependencies=[Depends(limit_auth)])
+@router.get("/csrf", dependencies=[Depends(limit_auth)], responses=error_responses(429, 503))
 def csrf(request: Request, response: Response) -> CsrfResponse:
     return CsrfResponse(csrf_token=issue_csrf_token(request, response))
 
@@ -94,10 +52,11 @@ def csrf(request: Request, response: Response) -> CsrfResponse:
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
+    responses=error_responses(403, 409, 422, 429, 503),
     dependencies=[Depends(require_browser_mutation), Depends(limit_auth)],
 )
 def register(
-    body: RegisterRequest, request: Request, response: Response, db: AuthDB
+    body: RegisterRequest, request: Request, response: Response, db: DB
 ) -> AccountResponse:
     settings: Settings = request.app.state.settings
     try:
@@ -116,12 +75,16 @@ def register(
     return _account(user)
 
 
-@router.post("/login", dependencies=[Depends(require_browser_mutation), Depends(limit_auth)])
+@router.post(
+    "/login",
+    dependencies=[Depends(require_browser_mutation), Depends(limit_auth)],
+    responses=error_responses(401, 403, 422, 429, 503),
+)
 def login(
     body: LoginRequest,
     request: Request,
     response: Response,
-    db: AuthDB,
+    db: DB,
     session_token: PresentedSession = None,
 ) -> AccountResponse:
     settings: Settings = request.app.state.settings
@@ -142,18 +105,19 @@ def login(
 @router.post(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 403, 422),
     dependencies=[Depends(require_browser_mutation)],
 )
 def logout(
-    request: Request, response: Response, db: AuthDB, session_token: PresentedSession = None
+    request: Request, response: Response, db: DB, session_token: PresentedSession = None
 ) -> None:
     if not auth.revoke_session(db, session_token, now=datetime.now(UTC)):
         raise ApiError(401, "invalid_session", "Invalid or expired session")
     clear_auth_cookies(response, request.app.state.settings)
 
 
-@router.get("/me")
-def me(response: Response, db: AuthDB, session_token: PresentedSession = None) -> AccountResponse:
+@router.get("/me", responses=error_responses(401, 422))
+def me(response: Response, db: DB, session_token: PresentedSession = None) -> AccountResponse:
     user = auth.current_user(db, session_token)
     if user is None:
         raise ApiError(401, "invalid_session", "Invalid or expired session")
@@ -163,13 +127,14 @@ def me(response: Response, db: AuthDB, session_token: PresentedSession = None) -
 
 @router.post(
     "/invitations/accept",
+    responses=error_responses(401, 403, 404, 409, 422, 429, 503),
     dependencies=[Depends(require_browser_mutation), Depends(limit_auth)],
 )
 def accept_invitation(
     body: AcceptInvitationRequest,
     request: Request,
     response: Response,
-    db: AuthDB,
+    db: DB,
     current: Annotated[User | None, Depends(optional_account)],
 ) -> AccountResponse:
     settings: Settings = request.app.state.settings

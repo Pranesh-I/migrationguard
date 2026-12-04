@@ -5,12 +5,18 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from redis import Redis
 from starlette.exceptions import HTTPException
 
 from app.api.auth import router as auth_router
-from app.api.errors import api_error_response, error_response
+from app.api.errors import (
+    api_error_response,
+    error_response,
+    error_responses,
+    http_error,
+    validation_error,
+)
 from app.api.health import router
 from app.api.inventory import router as inventory_router
 from app.api.orgs import router as orgs_router
@@ -52,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
         swagger_ui_oauth2_redirect_url=None,
+        responses=error_responses(500),
     )
     app.state.settings = settings
     app.include_router(router, include_in_schema=False)
@@ -60,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(orgs_router, prefix="/api/v1")
     app.include_router(inventory_router, prefix="/api/v1")
     app.add_exception_handler(ApiError, api_error_response)
+    app.add_exception_handler(HTTPException, http_error)
+    app.add_exception_handler(RequestValidationError, validation_error)
 
     @app.middleware("http")
     async def request_context(
@@ -77,15 +86,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response = error_response(request, 500, "internal_error", "Internal server error")
         response.headers["X-Request-ID"] = request.state.request_id
         return response
-
-    @app.exception_handler(HTTPException)
-    async def http_error(request: Request, error: HTTPException) -> JSONResponse:
-        return error_response(
-            request, error.status_code, "http_error", "The request could not be completed"
-        )
-
-    @app.exception_handler(RequestValidationError)
-    async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
-        return error_response(request, 422, "invalid_request", "The request failed validation")
 
     return app

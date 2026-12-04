@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.core.pagination import decode_cursor, encode_cursor
 from app.db.models import Deployment, Environment, Membership, Project, Service
 from app.domain.membership import audit
 from app.domain.policy import Permission, allows
@@ -68,14 +69,7 @@ def page(
 ) -> tuple[list[PageItem], str | None]:
     timestamp = Deployment.started_at if model is Deployment else model.created_at
     if cursor is not None:
-        try:
-            date_text, id_text = cursor.split("~", maxsplit=1)
-            date, row_id = datetime.fromisoformat(date_text), UUID(id_text)
-            if date.utcoffset() is None:
-                raise ValueError("timezone required")
-            date = date.astimezone(UTC)
-        except (ValueError, OverflowError) as error:
-            raise ApiError(422, "invalid_cursor", "Invalid inventory cursor") from error
+        date, row_id = decode_cursor(cursor)
         query = query.where(tuple_(timestamp, model.id) < tuple_(date, row_id))
     query = query.order_by(timestamp.desc(), model.id.desc()).limit(limit + 1)
     rows = list(db.scalars(query))
@@ -83,7 +77,7 @@ def page(
         return rows, None
     last = rows[limit - 1]
     date = last.started_at if isinstance(last, Deployment) else last.created_at
-    return rows[:limit], f"{date.astimezone(UTC).isoformat()}~{last.id}"
+    return rows[:limit], encode_cursor(date, last.id)
 
 
 def require_active(*resources: Project | Environment | Service) -> None:
