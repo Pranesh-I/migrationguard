@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
+from uuid import UUID
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import valid_token
 from app.db.models import Membership, Organization, User, UserSession
+from app.domain import audit
 
 _passwords = PasswordHasher(type=Type.ID)
 _dummy_hash = _passwords.hash(token_urlsafe(32))
@@ -57,6 +59,10 @@ def register(
         if constraint in {"uq_users_normalized_email", "uq_organizations_slug"}:
             raise RegistrationConflict from None
         raise
+    audit.record(
+        db, action=audit.Action.REGISTERED, target=audit.Target.USER, target_id=user.id,
+        org_id=user.memberships[0].org_id, actor_id=user.id,
+    )
     return user, token
 
 
@@ -73,14 +79,17 @@ def login(
 
     now = datetime.now(UTC)
     revoke_session(db, previous_token, now=now)
+    # Sign-in is account-level. The account can have multiple organizations.
+    audit.record(db, action=audit.Action.LOGIN, target=audit.Target.USER,
+                 target_id=user.id, actor_id=user.id)
     return user, issue_session(db, user, now, ttl_seconds)
 
 
-def revoke_session(db: Session, token: str | None, *, now: datetime) -> bool:
+def revoke_session(db: Session, token: str | None, *, now: datetime) -> UUID | None:
     digest = token_digest(token)
     if digest is None:
-        return False
-    session_id = db.scalar(
+        return None
+    return db.scalar(
         update(UserSession)
         .where(
             UserSession.token_hash == digest,
@@ -88,9 +97,8 @@ def revoke_session(db: Session, token: str | None, *, now: datetime) -> bool:
             UserSession.expires_at > now,
         )
         .values(revoked_at=now)
-        .returning(UserSession.id)
+        .returning(UserSession.user_id)
     )
-    return session_id is not None
 
 
 def current_user(db: Session, token: str | None) -> User | None:

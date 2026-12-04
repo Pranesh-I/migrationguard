@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api.deps import DB, PresentedSession, optional_account
-from app.api.errors import error_responses
+from app.api.errors import error_response, error_responses
 from app.api.schemas.auth import (
     AcceptInvitationRequest,
     AccountResponse,
@@ -23,7 +23,7 @@ from app.core.security import (
 )
 from app.core.settings import Settings
 from app.db.models import User
-from app.domain import auth, membership
+from app.domain import audit, auth, membership
 from app.domain.policy import Role
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -77,6 +77,7 @@ def register(
 
 @router.post(
     "/login",
+    response_model=AccountResponse,
     dependencies=[Depends(require_browser_mutation), Depends(limit_auth)],
     responses=error_responses(401, 403, 422, 429, 503),
 )
@@ -86,7 +87,7 @@ def login(
     response: Response,
     db: DB,
     session_token: PresentedSession = None,
-) -> AccountResponse:
+) -> AccountResponse | Response:
     settings: Settings = request.app.state.settings
     try:
         user, token = auth.login(
@@ -97,7 +98,10 @@ def login(
             ttl_seconds=settings.session_ttl_seconds,
         )
     except auth.InvalidCredentials:
-        raise ApiError(401, "invalid_credentials", "Invalid email or password") from None
+        # Return the same generic error while committing the anonymous failure event.
+        audit.record(db, action=audit.Action.LOGIN_FAILED, target=audit.Target.AUTHENTICATION,
+                     target_id=None)
+        return error_response(request, 401, "invalid_credentials", "Invalid email or password")
     set_session_cookie(response, token, settings)
     return _account(user)
 
@@ -111,8 +115,11 @@ def login(
 def logout(
     request: Request, response: Response, db: DB, session_token: PresentedSession = None
 ) -> None:
-    if not auth.revoke_session(db, session_token, now=datetime.now(UTC)):
+    actor_id = auth.revoke_session(db, session_token, now=datetime.now(UTC))
+    if actor_id is None:
         raise ApiError(401, "invalid_session", "Invalid or expired session")
+    audit.record(db, action=audit.Action.LOGOUT, target=audit.Target.USER,
+                 target_id=actor_id, actor_id=actor_id)
     clear_auth_cookies(response, request.app.state.settings)
 
 

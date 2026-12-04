@@ -7,15 +7,14 @@ back the invitation consumption, membership row and audit event together.
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.db.models import AuditEvent, Invitation, Membership, Organization, User
-from app.domain import auth
+from app.db.models import Invitation, Membership, Organization, User
+from app.domain import audit, auth
 from app.domain.policy import Role
 
 
@@ -23,27 +22,6 @@ from app.domain.policy import Role
 class IssuedInvitation:
     invitation: Invitation
     token: str
-
-
-def audit(
-    db: Session,
-    *,
-    org_id: UUID | None,
-    actor_id: UUID | None,
-    action: str,
-    target_type: str,
-    target_id: UUID | str,
-    details: dict[str, Any] | None = None,
-) -> None:
-    """Record an access-sensitive change. Never pass secrets in details."""
-    db.add(AuditEvent(
-        org_id=org_id,
-        actor_user_id=actor_id,
-        action=action,
-        target_type=target_type,
-        target_id=str(target_id),
-        details=details or {},
-    ))
 
 
 def _is_member(db: Session, org_id: UUID, email: str) -> bool:
@@ -70,9 +48,9 @@ def create_invitation(
     )
     db.add(invitation)
     db.flush()
-    audit(
-        db, org_id=org_id, actor_id=actor_id, action="invitation.created",
-        target_type="invitation", target_id=invitation.id, details={"role": role.value},
+    audit.record(
+        db, org_id=org_id, actor_id=actor_id, action=audit.Action.INVITATION_CREATED,
+        target=audit.Target.INVITATION, target_id=invitation.id, details={"role": role.value},
     )
     return IssuedInvitation(invitation, token)
 
@@ -135,9 +113,9 @@ def accept_invitation(
 
     db.add(Membership(org_id=invitation.org_id, user=user, role=invitation.role))
     db.flush()
-    audit(
-        db, org_id=invitation.org_id, actor_id=user.id, action="invitation.accepted",
-        target_type="invitation", target_id=invitation.id, details={"role": invitation.role},
+    audit.record(
+        db, org_id=invitation.org_id, actor_id=user.id, action=audit.Action.INVITATION_ACCEPTED,
+        target=audit.Target.INVITATION, target_id=invitation.id, details={"role": invitation.role},
     )
     db.expire(user, ["memberships"])
     return user, session_token
@@ -174,9 +152,9 @@ def change_role(
                 409, "last_admin", "An organization must keep at least one admin"
             )
     membership.role = role.value
-    audit(
-        db, org_id=org_id, actor_id=actor_id, action="membership.role_changed",
-        target_type="user", target_id=user_id, details={"from": previous, "to": role.value},
+    audit.record(
+        db, org_id=org_id, actor_id=actor_id, action=audit.Action.ROLE_CHANGED,
+        target=audit.Target.USER, target_id=user_id, details={"from": previous, "to": role.value},
     )
     db.flush()
     return membership

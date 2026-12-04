@@ -67,3 +67,5 @@ pip-compile --generate-hashes --strip-extras --no-emit-index-url --no-emit-trust
 `.env.example` lists blank configuration placeholders. `scripts/dev_env.py` creates separate local passwords for PostgreSQL administration, API requests, migrations, and the demo database. Keep credentials in local configuration or the deployment secret store. Use synthetic data in committed examples and fixtures.
 
 Application error responses and logs omit raw error details. The proxy logs status, method, timing, and the request ID. Compose rotates its JSON logs at 10 MB with three files per service.
+
+See [Audit and secret controls](docs/runbooks/audit-and-secrets.md) for credential injection, request correlation, and audit retention.

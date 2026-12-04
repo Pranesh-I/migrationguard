@@ -63,7 +63,7 @@ def test_invitation_is_hashed_and_new_user_joins_with_the_invited_role(client, e
     ]
     assert client.get(f"{AUTH}/me").json()["email"] == email.lower()
     assert [action for action, _ in audit_actions(engine, admin["org"])] == [
-        "invitation.created", "invitation.accepted",
+        "auth.registered", "invitation.created", "invitation.accepted",
     ]
     for _, details in audit_actions(engine, admin["org"]):
         assert issued["token"] not in str(details)

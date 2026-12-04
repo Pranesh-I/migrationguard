@@ -21,6 +21,7 @@ from app.api.health import router
 from app.api.inventory import router as inventory_router
 from app.api.orgs import router as orgs_router
 from app.core.errors import ApiError
+from app.core.request_context import request_id
 from app.core.settings import Settings, postgres_url
 from app.db.session import Database
 
@@ -42,11 +43,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 resources.callback(database.close)
                 app.state.database = database
             if settings.celery_broker_url:
-                broker = Redis.from_url(
-                    settings.celery_broker_url.get_secret_value(),
-                    socket_timeout=settings.dependency_timeout_seconds,
-                    socket_connect_timeout=settings.dependency_timeout_seconds,
-                )
+                try:
+                    broker = Redis.from_url(
+                        settings.celery_broker_url.get_secret_value(),
+                        socket_timeout=settings.dependency_timeout_seconds,
+                        socket_connect_timeout=settings.dependency_timeout_seconds,
+                    )
+                except ValueError:
+                    raise RuntimeError("Invalid broker connection settings") from None
                 resources.callback(broker.close)
                 app.state.broker = broker
             yield
@@ -74,7 +78,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def request_context(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        request.state.request_id = uuid4().hex
+        correlation_id = uuid4()
+        reset = request_id.set(correlation_id)
+        request.state.request_id = correlation_id.hex
         try:
             response = await call_next(request)
         except Exception as error:
@@ -84,6 +90,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 type(error).__name__,
             )
             response = error_response(request, 500, "internal_error", "Internal server error")
+        finally:
+            request_id.reset(reset)
         response.headers["X-Request-ID"] = request.state.request_id
         return response
 

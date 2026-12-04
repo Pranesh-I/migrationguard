@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.pagination import decode_cursor, encode_cursor
 from app.db.models import Deployment, Environment, Membership, Project, Service
-from app.domain.membership import audit
+from app.domain import audit
 from app.domain.policy import Permission, allows
 
 Resource = TypeVar("Resource", Project, Environment, Service)
@@ -98,8 +98,11 @@ def _save(db: Session) -> None:
 def create(db: Session, resource: Resource, actor_id: UUID) -> Resource:
     db.add(resource)
     _save(db)
-    audit(db, org_id=resource.org_id, actor_id=actor_id, target_id=resource.id,
-          action=f"{resource.__tablename__}.created", target_type=type(resource).__name__.lower())
+    audit.record(
+        db, org_id=resource.org_id, actor_id=actor_id, target_id=resource.id,
+        action=audit.Action(f"{resource.__tablename__}.created"),
+        target=audit.Target(type(resource).__name__.lower()),
+    )
     return resource
 
 
@@ -127,9 +130,11 @@ def update_resource(
     if changes or archive_now:
         _save(db)
         action = "archived" if archive_now else "updated"
-        audit(db, org_id=resource.org_id, actor_id=actor_id, target_id=resource.id,
-              action=f"{resource.__tablename__}.{action}",
-              target_type=type(resource).__name__.lower(), details={"fields": sorted(changes)})
+        audit.record(
+            db, org_id=resource.org_id, actor_id=actor_id, target_id=resource.id,
+            action=audit.Action(f"{resource.__tablename__}.{action}"),
+            target=audit.Target(type(resource).__name__.lower()), details={"fields": list(changes)},
+        )
     return resource
 
 
@@ -153,8 +158,8 @@ def deploy(
     )
     db.add(row)
     db.flush()
-    audit(db, org_id=row.org_id, actor_id=actor_id, target_id=row.id,
-          action="deployments.created", target_type="deployment")
+    audit.record(db, org_id=row.org_id, actor_id=actor_id, target_id=row.id,
+                 action=audit.Action.DEPLOYED, target=audit.Target.DEPLOYMENT)
     return row
 
 
@@ -164,6 +169,6 @@ def retire(
     row = required(db.scalar(deployments(environment).where(Deployment.id == deployment_id)))
     if row.ended_at is None:
         row.ended_at = max(datetime.now(UTC), row.started_at)
-        audit(db, org_id=row.org_id, actor_id=actor_id, target_id=row.id,
-              action="deployments.retired", target_type="deployment")
+        audit.record(db, org_id=row.org_id, actor_id=actor_id, target_id=row.id,
+                     action=audit.Action.RETIRED, target=audit.Target.DEPLOYMENT)
     return row
