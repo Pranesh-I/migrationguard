@@ -1,0 +1,104 @@
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from secrets import token_urlsafe
+
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import InvalidHashError, VerificationError
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.security import valid_token
+from app.db.models import Membership, Organization, User, UserSession
+
+_passwords = PasswordHasher(type=Type.ID)
+_dummy_hash = _passwords.hash(token_urlsafe(32))
+
+
+class RegistrationConflict(Exception):
+    pass
+
+
+class InvalidCredentials(Exception):
+    pass
+
+
+def _token_digest(token: str | None) -> str | None:
+    if not valid_token(token):
+        return None
+    return sha256(token.encode("ascii")).hexdigest()
+
+
+def _issue_session(db: Session, user: User, now: datetime, ttl_seconds: int) -> str:
+    token = token_urlsafe(32)
+    db.add(UserSession(
+        user=user,
+        token_hash=sha256(token.encode("ascii")).hexdigest(),
+        expires_at=now + timedelta(seconds=ttl_seconds),
+    ))
+    return token
+
+
+def register(
+    db: Session, *, email: str, password: str, org_slug: str, ttl_seconds: int
+) -> tuple[User, str]:
+    user = User(normalized_email=email, password_hash=_passwords.hash(password))
+    user.memberships.append(Membership(organization=Organization(slug=org_slug), role="admin"))
+    db.add(user)
+    token = _issue_session(db, user, datetime.now(UTC), ttl_seconds)
+    try:
+        db.flush()
+    except IntegrityError as error:
+        constraint = error.orig.diag.constraint_name
+        if constraint in {"uq_users_normalized_email", "uq_organizations_slug"}:
+            raise RegistrationConflict from None
+        raise
+    return user, token
+
+
+def login(
+    db: Session, *, email: str, password: str, previous_token: str | None, ttl_seconds: int
+) -> tuple[User, str]:
+    user = db.scalar(select(User).where(User.normalized_email == email))
+    try:
+        _passwords.verify(user.password_hash if user else _dummy_hash, password)
+    except (VerificationError, InvalidHashError):
+        raise InvalidCredentials from None
+    if user is None:
+        raise InvalidCredentials
+
+    now = datetime.now(UTC)
+    revoke_session(db, previous_token, now=now)
+    return user, _issue_session(db, user, now, ttl_seconds)
+
+
+def revoke_session(db: Session, token: str | None, *, now: datetime) -> bool:
+    digest = _token_digest(token)
+    if digest is None:
+        return False
+    session_id = db.scalar(
+        update(UserSession)
+        .where(
+            UserSession.token_hash == digest,
+            UserSession.revoked_at.is_(None),
+            UserSession.expires_at > now,
+        )
+        .values(revoked_at=now)
+        .returning(UserSession.id)
+    )
+    return session_id is not None
+
+
+def current_user(db: Session, token: str | None) -> User | None:
+    digest = _token_digest(token)
+    if digest is None:
+        return None
+    return db.scalar(
+        select(User)
+        .join(UserSession, UserSession.user_id == User.id)
+        .where(
+            UserSession.token_hash == digest,
+            UserSession.expires_at > datetime.now(UTC),
+            UserSession.revoked_at.is_(None),
+        )
+    )

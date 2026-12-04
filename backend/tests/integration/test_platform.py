@@ -1,6 +1,9 @@
 import os
+from pathlib import Path
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
@@ -17,9 +20,10 @@ def test_migration_head_and_runtime_privileges(platform_database):
     try:
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT current_database()")).startswith("mg_test_")
+            config = Config(Path(__file__).resolve().parents[2] / "alembic.ini")
             assert connection.scalar(
                 text("SELECT version_num FROM migration_meta.alembic_version")
-            ) == "0001_foundation"
+            ) == ScriptDirectory.from_config(config).get_current_head()
     finally:
         engine.dispose()
 

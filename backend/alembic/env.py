@@ -4,6 +4,7 @@ from sqlalchemy.pool import NullPool
 from sqlalchemy.schema import CreateSchema
 
 from app.core.settings import Settings, postgres_url
+from app.db import models  # noqa: F401 - register the ORM tables for Alembic
 from app.db.base import Base
 
 VERSION_SCHEMA = "migration_meta"

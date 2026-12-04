@@ -31,10 +31,16 @@ services:
 
   api:
     build: *backend-build
+    # The API is private and only the web proxy accepts external requests.
+    command:
+      ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--no-access-log", "--forwarded-allow-ips=*"]
     environment:
       DATABASE_URL: "postgresql+psycopg://migrationguard_runtime:${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
       CELERY_BROKER_URL: "redis://redis:6379/0"
-      APP_ORIGIN: "http://localhost:${WEB_PORT:-8080}"
+      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${WEB_PORT:-8080}}"
+      SESSION_TTL_SECONDS: "${SESSION_TTL_SECONDS:-28800}"
+      AUTH_RATE_LIMIT: "${AUTH_RATE_LIMIT:-20}"
+      AUTH_RATE_WINDOW_SECONDS: "${AUTH_RATE_WINDOW_SECONDS:-60}"
     depends_on:
       platform-db:
         condition: service_healthy

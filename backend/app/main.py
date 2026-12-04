@@ -9,7 +9,11 @@ from fastapi.responses import JSONResponse, Response
 from redis import Redis
 from starlette.exceptions import HTTPException
 
+from app.api.auth import auth_error_response
+from app.api.auth import router as auth_router
+from app.api.errors import error_response
 from app.api.health import router
+from app.core.security import AuthError
 from app.core.settings import Settings, postgres_url
 from app.db.session import Database
 
@@ -48,8 +52,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         swagger_ui_oauth2_redirect_url=None,
     )
+    app.state.settings = settings
     app.include_router(router, include_in_schema=False)
     app.include_router(router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
+    app.add_exception_handler(AuthError, auth_error_response)
 
     @app.middleware("http")
     async def request_context(
@@ -79,10 +86,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return error_response(request, 422, "invalid_request", "The request failed validation")
 
     return app
-
-
-def error_response(request: Request, status_code: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(
-        {"code": code, "message": message, "request_id": request.state.request_id},
-        status_code=status_code,
-    )
