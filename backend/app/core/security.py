@@ -7,6 +7,7 @@ from typing import Annotated, TypeGuard
 from fastapi import Header, Request, Response
 from redis.exceptions import RedisError
 
+from app.core.errors import ApiError
 from app.core.settings import Settings
 
 SESSION_COOKIE = "migrationguard_session"
@@ -32,16 +33,6 @@ end
 return 0
 """
 
-
-class AuthError(Exception):
-    def __init__(
-        self, status_code: int, code: str, message: str, *, retry_after: int | None = None
-    ) -> None:
-        super().__init__(code)
-        self.status_code = status_code
-        self.code = code
-        self.message = message
-        self.retry_after = retry_after
 
 
 def valid_token(token: str | None) -> TypeGuard[str]:
@@ -101,7 +92,7 @@ def require_browser_mutation(
     settings: Settings = request.app.state.settings
     expected_origin = str(settings.app_origin).removesuffix("/")
     if request.headers.getlist("origin") != [expected_origin]:
-        raise AuthError(403, "invalid_origin", "Request origin is not allowed")
+        raise ApiError(403, "invalid_origin", "Request origin is not allowed")
 
     seed = _browser_seed(request)
     if (
@@ -110,14 +101,14 @@ def require_browser_mutation(
         or not _CSRF_FORMAT.fullmatch(csrf_token)
         or not compare_digest(csrf_token, _csrf_for_seed(seed))
     ):
-        raise AuthError(403, "invalid_csrf", "Missing or invalid CSRF token")
+        raise ApiError(403, "invalid_csrf", "Missing or invalid CSRF token")
 
 
 def limit_auth(request: Request) -> None:
     settings: Settings = request.app.state.settings
     broker = request.app.state.broker
     if broker is None:
-        raise AuthError(503, "auth_unavailable", "Authentication is temporarily unavailable")
+        raise ApiError(503, "auth_unavailable", "Authentication is temporarily unavailable")
 
     host = request.client.host if request.client else "unknown"
     bucket = int.from_bytes(sha256(host.encode()).digest()[:2], "big") % _RATE_BUCKETS
@@ -128,8 +119,8 @@ def limit_auth(request: Request) -> None:
             _COUNT_ATTEMPT, 1, key, settings.auth_rate_limit, settings.auth_rate_window_seconds
         )
     except RedisError:
-        raise AuthError(
+        raise ApiError(
             503, "auth_unavailable", "Authentication is temporarily unavailable"
         ) from None
     if retry_after:
-        raise AuthError(429, "rate_limited", "Too many attempts", retry_after=retry_after)
+        raise ApiError(429, "rate_limited", "Too many attempts", retry_after=retry_after)

@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = Field(default=28800, ge=60, le=604800)
     auth_rate_limit: int = Field(default=20, ge=1, le=1000)
     auth_rate_window_seconds: int = Field(default=60, ge=1, le=3600)
+    invitation_ttl_seconds: int = Field(default=604800, ge=3600, le=2592000)
 
     @field_validator("app_origin")
     @classmethod

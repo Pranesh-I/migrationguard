@@ -1,23 +1,18 @@
-import os
 from datetime import UTC, datetime, timedelta
-from hashlib import sha256
 from uuid import uuid4
 
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
-from redis import Redis
-from sqlalchemy import create_engine, func, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.security import CSRF_HEADER, CSRF_SEED_COOKIE, SESSION_COOKIE
-from app.core.settings import Settings
 from app.db.models import Organization, User, UserSession
 from app.main import create_app
+from tests.integration.browser import AUTH, ORIGIN, browser_headers, digest, post
 
 pytestmark = pytest.mark.integration
-AUTH = "/api/v1/auth"
-ORIGIN = "https://migrationguard.example.test"
 
 
 @pytest.fixture
@@ -28,54 +23,6 @@ def account():
         "password": "synthetic test passphrase",
         "org_slug": f"team-{suffix}",
     }
-
-
-@pytest.fixture
-def auth_settings(platform_database):
-    broker = os.getenv("TEST_REDIS_URL")
-    if not broker:
-        pytest.fail("TEST_REDIS_URL is required for auth tests")
-    # Counters outlive a run, so a quick rerun would start rate limited.
-    with Redis.from_url(broker) as redis:
-        stale = list(redis.scan_iter(match="migrationguard:auth-rate:*"))
-        if stale:
-            redis.delete(*stale)
-    return Settings(
-        database_url=platform_database.runtime.render_as_string(hide_password=False),
-        celery_broker_url=broker,
-        app_origin=ORIGIN,
-        session_ttl_seconds=600,
-        auth_rate_limit=100,
-    )
-
-
-@pytest.fixture
-def client(auth_settings):
-    with TestClient(create_app(auth_settings), base_url=ORIGIN) as browser:
-        yield browser
-
-
-@pytest.fixture
-def engine(platform_database):
-    engine = create_engine(platform_database.runtime, hide_parameters=True)
-    try:
-        yield engine
-    finally:
-        engine.dispose()
-
-
-def digest(token: str) -> str:
-    return sha256(token.encode("ascii")).hexdigest()
-
-
-def browser_headers(client):
-    response = client.get(f"{AUTH}/csrf")
-    assert response.status_code == 200
-    return {"Origin": ORIGIN, CSRF_HEADER: response.json()["csrf_token"]}
-
-
-def post(client, action, *, json=None):
-    return client.post(f"{AUTH}/{action}", json=json, headers=browser_headers(client))
 
 
 def test_register_creates_first_admin_and_keeps_hashes_server_side(client, account, engine):

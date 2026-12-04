@@ -41,6 +41,7 @@ services:
       SESSION_TTL_SECONDS: "${SESSION_TTL_SECONDS:-28800}"
       AUTH_RATE_LIMIT: "${AUTH_RATE_LIMIT:-20}"
       AUTH_RATE_WINDOW_SECONDS: "${AUTH_RATE_WINDOW_SECONDS:-60}"
+      INVITATION_TTL_SECONDS: "${INVITATION_TTL_SECONDS:-604800}"
     depends_on:
       platform-db:
         condition: service_healthy

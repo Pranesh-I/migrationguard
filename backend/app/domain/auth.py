@@ -23,13 +23,17 @@ class InvalidCredentials(Exception):
     pass
 
 
-def _token_digest(token: str | None) -> str | None:
+def token_digest(token: str | None) -> str | None:
     if not valid_token(token):
         return None
     return sha256(token.encode("ascii")).hexdigest()
 
 
-def _issue_session(db: Session, user: User, now: datetime, ttl_seconds: int) -> str:
+def hash_password(password: str) -> str:
+    return _passwords.hash(password)
+
+
+def issue_session(db: Session, user: User, now: datetime, ttl_seconds: int) -> str:
     token = token_urlsafe(32)
     db.add(UserSession(
         user=user,
@@ -42,10 +46,10 @@ def _issue_session(db: Session, user: User, now: datetime, ttl_seconds: int) -> 
 def register(
     db: Session, *, email: str, password: str, org_slug: str, ttl_seconds: int
 ) -> tuple[User, str]:
-    user = User(normalized_email=email, password_hash=_passwords.hash(password))
+    user = User(normalized_email=email, password_hash=hash_password(password))
     user.memberships.append(Membership(organization=Organization(slug=org_slug), role="admin"))
     db.add(user)
-    token = _issue_session(db, user, datetime.now(UTC), ttl_seconds)
+    token = issue_session(db, user, datetime.now(UTC), ttl_seconds)
     try:
         db.flush()
     except IntegrityError as error:
@@ -69,11 +73,11 @@ def login(
 
     now = datetime.now(UTC)
     revoke_session(db, previous_token, now=now)
-    return user, _issue_session(db, user, now, ttl_seconds)
+    return user, issue_session(db, user, now, ttl_seconds)
 
 
 def revoke_session(db: Session, token: str | None, *, now: datetime) -> bool:
-    digest = _token_digest(token)
+    digest = token_digest(token)
     if digest is None:
         return False
     session_id = db.scalar(
@@ -90,7 +94,7 @@ def revoke_session(db: Session, token: str | None, *, now: datetime) -> bool:
 
 
 def current_user(db: Session, token: str | None) -> User | None:
-    digest = _token_digest(token)
+    digest = token_digest(token)
     if digest is None:
         return None
     return db.scalar(
