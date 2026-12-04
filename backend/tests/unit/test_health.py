@@ -28,10 +28,15 @@ def test_liveness_and_readiness_with_unconfigured_dependencies(monkeypatch):
 
 def test_unexpected_errors_omit_exception_details(caplog):
     app = create_app()
+    rejected = (
+        "synthetic-private-password", "synthetic-private-cookie",
+        "postgresql+psycopg://fake:synthetic-db-password@example.test/platform",
+        "SELECT private_trial_parameter FROM sample_table",
+    )
 
     @app.get("/test-error")
     def fail():
-        raise RuntimeError("synthetic private error detail")
+        raise RuntimeError(" ".join(rejected))
 
     with TestClient(app) as client:
         response = client.get("/test-error")
@@ -42,8 +47,10 @@ def test_unexpected_errors_omit_exception_details(caplog):
         "message": "Internal server error",
         "request_id": response.headers["X-Request-ID"],
     }
-    assert "synthetic private error detail" not in response.text
-    assert "synthetic private error detail" not in caplog.text
+    assert f"request_id={response.headers['X-Request-ID']}" in caplog.text
+    for sensitive in rejected:
+        assert sensitive not in response.text
+        assert sensitive not in caplog.text
 
 
 def test_runtime_and_migration_users_must_differ():

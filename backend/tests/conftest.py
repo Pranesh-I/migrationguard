@@ -60,6 +60,15 @@ def platform_database():
             config = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
             config.attributes["database_url"] = users.migration
             command.upgrade(config, "head")
+            migration_dsn = users.migration.set(drivername="postgresql").render_as_string(
+                hide_password=False
+            )
+            with psycopg.connect(migration_dsn) as platform:
+                platform.execute(
+                    sql.SQL(
+                        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {}"
+                    ).format(runtime)
+                )
             yield users
         finally:
             connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(db))
