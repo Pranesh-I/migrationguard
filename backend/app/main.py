@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from app.api.auth import router as auth_router
 from app.api.errors import api_error_response, error_response
 from app.api.health import router
+from app.api.inventory import router as inventory_router
 from app.api.orgs import router as orgs_router
 from app.core.errors import ApiError
 from app.core.settings import Settings, postgres_url
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(orgs_router, prefix="/api/v1")
+    app.include_router(inventory_router, prefix="/api/v1")
     app.add_exception_handler(ApiError, api_error_response)
 
     @app.middleware("http")
