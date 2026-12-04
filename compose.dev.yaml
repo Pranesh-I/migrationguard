@@ -1,0 +1,18 @@
+# Optional build trust for a development network that inspects HTTPS.
+services:
+  web:
+    build:
+      secrets: [build_ca]
+  api:
+    build:
+      secrets: [build_ca]
+  migrate:
+    build:
+      secrets: [build_ca]
+  tests:
+    build:
+      secrets: [build_ca]
+
+secrets:
+  build_ca:
+    file: "${MIGRATIONGUARD_BUILD_CA:?Set the path to your trusted development CA PEM}"

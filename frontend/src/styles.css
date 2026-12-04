@@ -1,0 +1,61 @@
+:root {
+  color: #132b38;
+  background: #f7f9fa;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding: 1rem 5vw;
+  background: #fff;
+  border-bottom: 1px solid #d8e2e7;
+}
+
+.brand {
+  font-weight: 700;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+nav a {
+  color: #225168;
+  text-underline-offset: 0.25em;
+}
+
+nav a[aria-current="page"] {
+  font-weight: 650;
+}
+
+main {
+  max-width: 65rem;
+  margin: 0 auto;
+  padding: 2rem 5vw;
+}
+
+button {
+  color: #fff;
+  background: #225168;
+  border: 0;
+  border-radius: 0.4rem;
+  padding: 0.65rem 1rem;
+  font: inherit;
+}
+
+button:disabled {
+  opacity: 0.7;
+}
+
+:focus-visible {
+  outline: 3px solid #257a9f;
+  outline-offset: 3px;
+}

@@ -1,0 +1,17 @@
+.git/
+.env
+.env.*
+**/.env
+**/.env.*
+**/.venv/
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/coverage/
+**/secrets/
+**/credentials/
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/credentials.json
