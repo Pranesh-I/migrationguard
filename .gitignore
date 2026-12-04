@@ -1,0 +1,46 @@
+# Local environment files
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Credentials and private keys
+secrets/
+credentials/
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+
+# Frontend dependencies, build output, and reports
+node_modules/
+.vite/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Local tools and logs
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
