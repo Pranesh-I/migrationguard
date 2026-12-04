@@ -8,45 +8,19 @@ from sqlalchemy.orm import Session
 
 from app.core.security import SESSION_COOKIE
 from app.db.models import AuditEvent, Invitation, Membership, User
-from tests.integration.browser import AUTH, browser_headers, digest, post, use_session
+from tests.integration.browser import (
+    AUTH,
+    PASSWORD,
+    accept,
+    browser_headers,
+    digest,
+    invite,
+    join,
+    register,
+    use_session,
+)
 
 pytestmark = pytest.mark.integration
-PASSWORD = "synthetic test passphrase"
-
-
-def register(client, label="owner"):
-    suffix = uuid4().hex
-    body = {"email": f"{label}-{suffix}@example.test", "password": PASSWORD,
-            "org_slug": f"org-{suffix}"}
-    use_session(client, None)
-    response = post(client, "register", json=body)
-    assert response.status_code == 201
-    return {"id": response.json()["id"], "email": body["email"], "org": body["org_slug"],
-            "token": client.cookies[SESSION_COOKIE]}
-
-
-def invite(client, admin, email, role):
-    use_session(client, admin["token"])
-    return client.post(
-        f"/api/v1/orgs/{admin['org']}/invitations",
-        json={"email": email, "role": role},
-        headers=browser_headers(client),
-    )
-
-
-def accept(client, token, *, session=None, password=None):
-    use_session(client, session)
-    body = {"token": token} | ({"password": password} if password else {})
-    return post(client, "invitations/accept", json=body)
-
-
-def join(client, admin, role, label="member"):
-    """Invite a brand-new user and let them create their account by accepting."""
-    email = f"{label}-{uuid4().hex}@example.test"
-    token = invite(client, admin, email, role).json()["token"]
-    response = accept(client, token, password=PASSWORD)
-    assert response.status_code == 200
-    return {"id": response.json()["id"], "email": email, "token": client.cookies[SESSION_COOKIE]}
 
 
 def patch_role(client, actor, org, user_id, role):

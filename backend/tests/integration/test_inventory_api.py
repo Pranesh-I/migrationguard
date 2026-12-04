@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from tests.integration.browser import browser_headers, use_session
-from tests.integration.test_membership import audit_actions, join, register
+from tests.integration.browser import browser_headers, join, register, use_session
+from tests.integration.test_membership import audit_actions
 
 pytestmark = pytest.mark.integration
 API = "/api/v1"
