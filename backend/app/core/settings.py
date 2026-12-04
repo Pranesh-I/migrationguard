@@ -1,0 +1,49 @@
+from typing import Self
+
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import ArgumentError
+
+
+def postgres_url(value: SecretStr) -> URL:
+    try:
+        url = make_url(value.get_secret_value())
+    except ArgumentError:
+        raise ValueError("Expected a PostgreSQL connection URL") from None
+    if url.drivername != "postgresql+psycopg" or not (url.host and url.database and url.username):
+        raise ValueError("Use a postgresql+psycopg URL with a host, database, and user")
+    return url
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(hide_input_in_errors=True)
+
+    database_url: SecretStr | None = None
+    migration_database_url: SecretStr | None = None
+    celery_broker_url: SecretStr | None = None
+    app_origin: AnyHttpUrl = AnyHttpUrl("http://localhost:8080")
+    dependency_timeout_seconds: int = Field(default=2, ge=1, le=10)
+
+    @field_validator("database_url", "migration_database_url")
+    @classmethod
+    def validate_postgres(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            postgres_url(value)
+        return value
+
+    @field_validator("celery_broker_url")
+    @classmethod
+    def validate_broker(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and not value.get_secret_value().startswith(("redis://", "rediss://")):
+            raise ValueError("Use a redis or rediss connection URL")
+        return value
+
+    @model_validator(mode="after")
+    def validate_database_roles(self) -> Self:
+        if self.database_url and self.migration_database_url:
+            runtime = postgres_url(self.database_url)
+            migration = postgres_url(self.migration_database_url)
+            if runtime.username == migration.username:
+                raise ValueError("Use distinct database users for runtime and migrations")
+        return self

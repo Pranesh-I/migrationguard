@@ -1,0 +1,135 @@
+name: migrationguard
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-build: &backend-build
+  context: ./backend
+  target: runtime
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+  api:
+    build: *backend-build
+    environment:
+      DATABASE_URL: "postgresql+psycopg://migrationguard_runtime:${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
+      CELERY_BROKER_URL: "redis://redis:6379/0"
+      APP_ORIGIN: "http://localhost:${WEB_PORT:-8080}"
+    depends_on:
+      platform-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [edge, platform]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+
+  platform-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: migrationguard
+      POSTGRES_USER: migrationguard_admin
+      POSTGRES_PASSWORD: "${PLATFORM_ADMIN_PASSWORD:?Run python scripts/dev_env.py}"
+      PLATFORM_RUNTIME_PASSWORD: "${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}"
+      PLATFORM_MIGRATION_PASSWORD: "${PLATFORM_MIGRATION_PASSWORD:?Run python scripts/dev_env.py}"
+    volumes:
+      - platform-data:/var/lib/postgresql/data
+      - ./infra/postgres/10-platform-roles.sh:/docker-entrypoint-initdb.d/10-platform-roles.sh:ro
+    networks: [platform]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "migrationguard_admin", "-d", "migrationguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [platform]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+  migrate:
+    profiles: [tools]
+    build: *backend-build
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: "postgresql+psycopg://migrationguard_migrator:${PLATFORM_MIGRATION_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
+    depends_on:
+      platform-db:
+        condition: service_healthy
+    networks: [platform]
+    logging: *logging
+
+  tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      TEST_DATABASE_ADMIN_URL: "postgresql+psycopg://migrationguard_admin:${PLATFORM_ADMIN_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/postgres"
+      TEST_REDIS_URL: "redis://redis:6379/1"
+    depends_on:
+      platform-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [platform]
+    logging: *logging
+
+  demo-db:
+    profiles: [demo]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shopsphere
+      POSTGRES_USER: shopsphere
+      POSTGRES_PASSWORD: "${DEMO_POSTGRES_PASSWORD:?Run python scripts/dev_env.py}"
+    volumes:
+      - demo-data:/var/lib/postgresql/data
+    networks: [demo]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shopsphere", "-d", "shopsphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+networks:
+  edge:
+  platform:
+    internal: true
+  demo:
+    internal: true
+
+volumes:
+  platform-data:
+  demo-data:

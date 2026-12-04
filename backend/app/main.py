@@ -1,0 +1,88 @@
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import AsyncExitStack, asynccontextmanager
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from redis import Redis
+from starlette.exceptions import HTTPException
+
+from app.api.health import router
+from app.core.settings import Settings, postgres_url
+from app.db.session import Database
+
+logger = logging.getLogger("migrationguard")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings if settings is not None else Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with AsyncExitStack() as resources:
+            app.state.database = None
+            app.state.broker = None
+            if settings.database_url:
+                database = Database(
+                    postgres_url(settings.database_url), settings.dependency_timeout_seconds
+                )
+                resources.callback(database.close)
+                app.state.database = database
+            if settings.celery_broker_url:
+                broker = Redis.from_url(
+                    settings.celery_broker_url.get_secret_value(),
+                    socket_timeout=settings.dependency_timeout_seconds,
+                    socket_connect_timeout=settings.dependency_timeout_seconds,
+                )
+                resources.callback(broker.close)
+                app.state.broker = broker
+            yield
+
+    app = FastAPI(
+        title="MigrationGuard",
+        lifespan=lifespan,
+        docs_url="/api/v1/docs",
+        openapi_url="/api/v1/openapi.json",
+        redoc_url=None,
+        swagger_ui_oauth2_redirect_url=None,
+    )
+    app.include_router(router, include_in_schema=False)
+    app.include_router(router, prefix="/api/v1")
+
+    @app.middleware("http")
+    async def request_context(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request.state.request_id = uuid4().hex
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            logger.error(
+                "request_failed request_id=%s error_type=%s",
+                request.state.request_id,
+                type(error).__name__,
+            )
+            response = error_response(request, 500, "internal_error", "Internal server error")
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, error: HTTPException) -> JSONResponse:
+        return error_response(
+            request, error.status_code, "http_error", "The request could not be completed"
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
+        return error_response(request, 422, "invalid_request", "The request failed validation")
+
+    return app
+
+
+def error_response(request: Request, status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(
+        {"code": code, "message": message, "request_id": request.state.request_id},
+        status_code=status_code,
+    )
