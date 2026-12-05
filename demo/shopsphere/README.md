@@ -11,6 +11,8 @@ docker compose exec -T demo-db psql -U shopsphere -d shopsphere -c '\dt public.*
 
 PostgreSQL runs initialization scripts only on a fresh data volume. Use a separate Compose project name to verify a fresh boot while keeping an existing demo or platform volume intact.
 
+See the [schema collector guide](../../tools/collector/README.md) to export this fixture's catalog using the metadata-only login.
+
 ## Independent migration cases
 
 Start from the baseline for each file in `migrations/`. The files are separate test inputs. Compose runs only the baseline on startup.

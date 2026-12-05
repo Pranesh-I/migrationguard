@@ -107,6 +107,9 @@ services:
     environment:
       TEST_DATABASE_ADMIN_URL: "postgresql+psycopg://migrationguard_admin:${PLATFORM_ADMIN_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/postgres"
       TEST_REDIS_URL: "redis://redis:6379/1"
+    volumes:
+      - ./tools/collector:/tools/collector:ro
+      - ./demo/shopsphere/baseline:/demo/shopsphere/baseline:ro
     depends_on:
       platform-db:
         condition: service_healthy
@@ -122,15 +125,32 @@ services:
       POSTGRES_DB: shopsphere
       POSTGRES_USER: shopsphere
       POSTGRES_PASSWORD: "${DEMO_POSTGRES_PASSWORD:?Run python scripts/dev_env.py}"
+      DEMO_COLLECTOR_PASSWORD: "${DEMO_COLLECTOR_PASSWORD:-}"
     volumes:
       - demo-data:/var/lib/postgresql/data
       - ./demo/shopsphere/baseline/010-schema-and-seed.sql:/docker-entrypoint-initdb.d/010-schema-and-seed.sql:ro
+      - ./demo/shopsphere/baseline/020-collector-role.sql:/docker-entrypoint-initdb.d/020-collector-role.sql:ro
     networks: [demo]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shopsphere", "-d", "shopsphere"]
       interval: 5s
       timeout: 3s
       retries: 12
+    logging: *logging
+
+  schema-collector:
+    profiles: [demo]
+    build: *backend-build
+    command: ["python", "/collector/collect.py", "--schema", "public"]
+    environment:
+      COLLECTOR_DATABASE_URL: "postgresql://shopsphere_collector@demo-db:5432/shopsphere"
+      PGPASSWORD: "${DEMO_COLLECTOR_PASSWORD:-}"
+    volumes:
+      - ./tools/collector:/collector:ro
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    networks: [demo]
     logging: *logging
 
 networks:
