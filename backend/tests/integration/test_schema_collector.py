@@ -11,6 +11,8 @@ import pytest
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
+from app.analysis.schema import canonicalize_manifest
+
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[3]
 COLLECTOR = ROOT / "tools/collector/collect.py"
@@ -62,6 +64,8 @@ def test_cli_exports_exact_catalog_metadata_and_only_allowlisted_schemas(target)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
     assert run_collector(dsn, "EmptySchema", "public").stdout == result.stdout
+    normalized = canonicalize_manifest(result.stdout.encode("utf-8"))
+    assert canonicalize_manifest(normalized.canonical_bytes) == normalized
     manifest = json.loads(result.stdout)
     assert manifest["manifest_version"] == 1
     assert manifest["postgres_major"] == 16
