@@ -13,6 +13,17 @@ PostgreSQL runs initialization scripts only on a fresh data volume. Use a separa
 
 See the [schema collector guide](../../tools/collector/README.md) to export this fixture's catalog using the metadata-only login.
 
+## Register the reference schema in MigrationGuard
+
+Apply the Platform database migrations and start its API. Register an admin, then create a project and an environment whose `allowed_schemas` includes `public`. Export ShopSphere and pass the environment UUID and the admin email to the importer:
+
+```powershell
+docker compose --profile demo run --rm -T schema-collector > shopsphere-manifest.json
+python scripts/import_snapshot.py shopsphere-manifest.json --environment-id YOUR_ENVIRONMENT_UUID --email demo-admin@example.test --select-baseline
+```
+
+The importer prompts for the admin password. The result contains the immutable snapshot ID and, with `--select-baseline`, the environment's selected baseline ID. Importing another snapshot adds history. Choose its ID explicitly to change the baseline. In Swagger, use `GET /api/v1/environments/{environment_id}/snapshots` for history and `GET /api/v1/snapshots/{snapshot_id}` for its stored manifest.
+
 ## Independent migration cases
 
 Start from the baseline for each file in `migrations/`. The files are separate test inputs. Compose runs only the baseline on startup.

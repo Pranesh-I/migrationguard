@@ -31,6 +31,7 @@ class Action(StrEnum):
     SERVICE_ARCHIVED = "services.archived"
     DEPLOYED = "deployments.created"
     RETIRED = "deployments.retired"
+    SNAPSHOT_IMPORTED = "snapshot.imported"
     BASELINE_SELECTED = "baseline.selected"
     TOKEN_ISSUED = "service_token.issued"
     TOKEN_ROTATED = "service_token.rotated"
@@ -45,6 +46,7 @@ class Target(StrEnum):
     ENVIRONMENT = "environment"
     SERVICE = "service"
     DEPLOYMENT = "deployment"
+    SNAPSHOT = "schema_snapshot"
     SERVICE_TOKEN = "service_token"
 
 

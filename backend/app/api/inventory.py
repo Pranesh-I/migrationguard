@@ -24,9 +24,8 @@ from app.api.schemas.inventory import (
     ServiceOut,
     ServicePatch,
 )
-from app.core.errors import ApiError
 from app.core.security import require_browser_mutation
-from app.db.models import Deployment, Environment, Membership, Project, Service
+from app.db.models import Deployment, Environment, Project, Service
 from app.domain import inventory
 from app.domain.policy import Permission
 
@@ -170,25 +169,11 @@ def update_service(
     ))
 
 
-def deployment_scope(
-    environment_id: UUID, user: CurrentUser, db: DB, *, write: bool = False,
-) -> tuple[Project, Environment]:
-    project_id = db.scalar(
-        select(Environment.project_id)
-        .join(Membership, Membership.org_id == Environment.org_id)
-        .where(Environment.id == environment_id, Membership.user_id == user.id)
-    )
-    if project_id is None:
-        raise ApiError(404, "not_found", "Inventory resource not found")
-    project = inventory.get_project(db, project_id, user.id, write=write)
-    return project, inventory.get_child(db, Environment, project, environment_id)
-
-
 @router.get("/environments/{environment_id}/deployments")
 def list_deployments(
     environment_id: UUID, user: CurrentUser, db: DB, paging: Paging, active_only: bool = False,
 ) -> Page[DeploymentOut]:
-    _, environment = deployment_scope(environment_id, user, db)
+    _, environment = inventory.get_environment_scope(db, environment_id, user.id)
     query = inventory.deployments(environment)
     if active_only:
         query = query.where(Deployment.ended_at.is_(None))
@@ -209,7 +194,7 @@ def record_deployment(
     environment_id: UUID, body: Annotated[DeployInput | RetireInput, Field(discriminator="action")],
     user: CurrentUser, db: DB, response: Response,
 ) -> DeploymentOut:
-    project, environment = deployment_scope(environment_id, user, db, write=True)
+    project, environment = inventory.get_environment_scope(db, environment_id, user.id, write=True)
     if isinstance(body, DeployInput):
         row = inventory.deploy(db, project, environment, body.service_id, body.version, user.id)
         response.status_code = 201

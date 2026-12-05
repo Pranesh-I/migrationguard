@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.core.pagination import decode_cursor, encode_cursor
-from app.db.models import Deployment, Environment, Membership, Project, Service
+from app.db.models import Deployment, Environment, Membership, Project, SchemaSnapshot, Service
 from app.domain import audit
 from app.domain.policy import Permission, allows
 
 Resource = TypeVar("Resource", Project, Environment, Service)
-PageItem = TypeVar("PageItem", Project, Environment, Service, Deployment)
+PageItem = TypeVar("PageItem", Project, Environment, Service, Deployment, SchemaSnapshot)
 Child = TypeVar("Child", Environment, Service)
 _UNIQUE_KEYS = {
     "uq_projects_org_id_slug",
@@ -61,6 +61,20 @@ def children(model: type[Child], project: Project) -> Select[tuple[Child]]:
 
 def get_child(db: Session, model: type[Child], project: Project, resource_id: UUID) -> Child:
     return required(db.scalar(children(model, project).where(model.id == resource_id)))
+
+
+def get_environment_scope(
+    db: Session, environment_id: UUID, user_id: UUID, *, write: bool = False,
+) -> tuple[Project, Environment]:
+    project_id = db.scalar(
+        select(Environment.project_id)
+        .join(Membership, Membership.org_id == Environment.org_id)
+        .where(Environment.id == environment_id, Membership.user_id == user_id)
+    )
+    if project_id is None:
+        raise ApiError(404, "not_found", "Inventory resource not found")
+    project = get_project(db, project_id, user_id, write=write)
+    return project, get_child(db, Environment, project, environment_id)
 
 
 def page(

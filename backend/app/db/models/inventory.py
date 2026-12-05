@@ -45,6 +45,12 @@ class Environment(InventoryResource, Base):
         ),
         UniqueConstraint("org_id", "project_id", "id"),
         UniqueConstraint("org_id", "project_id", "name"),
+        ForeignKeyConstraint(
+            ["org_id", "project_id", "id", "baseline_snapshot_id"],
+            ["schema_snapshots.org_id", "schema_snapshots.project_id",
+             "schema_snapshots.environment_id", "schema_snapshots.id"],
+            name="fk_environments_baseline_snapshot_scope", use_alter=True,
+        ),
     )
 
     org_id: Mapped[UUID]
@@ -52,6 +58,7 @@ class Environment(InventoryResource, Base):
     name: Mapped[str] = mapped_column(String(128))
     target_key: Mapped[str] = mapped_column(String(255))
     allowed_schemas: Mapped[list[str]] = mapped_column(ARRAY(Text()))
+    baseline_snapshot_id: Mapped[UUID | None]
 
 
 class Service(InventoryResource, Base):

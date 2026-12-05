@@ -83,6 +83,7 @@ class EnvironmentOut(ResourceOut):
     name: str
     target_key: str
     allowed_schemas: list[str]
+    baseline_snapshot_id: UUID | None
 
 
 class ServiceOut(ResourceOut):
