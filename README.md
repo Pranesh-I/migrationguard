@@ -30,7 +30,7 @@ On a development network that inspects HTTPS, point `MIGRATIONGUARD_BUILD_CA` to
 | Check the demo database | `docker compose exec demo-db pg_isready -U shopsphere -d shopsphere` |
 | Stop the local stack and demo services | `docker compose --profile demo down` |
 
-The demo database starts empty. The ShopSphere schema and fixtures are added in the Baseline phase. The Python integration suite creates and removes a disposable database with its own runtime and migration roles. The platform database volume remains available after `docker compose down`.
+On its first boot with an empty volume, the demo database loads the [ShopSphere schema and synthetic data](demo/shopsphere/README.md). The Python integration suite creates and removes a disposable database with its own runtime and migration roles. The platform database volume remains available after `docker compose down`.
 
 For frontend work, run `npm ci`, `npm run dev`, `npm run lint`, `npm test`, and `npm run build` from `frontend/`. The development server forwards API calls to the local stack on port 8080.
 

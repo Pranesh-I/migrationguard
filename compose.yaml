@@ -124,6 +124,7 @@ services:
       POSTGRES_PASSWORD: "${DEMO_POSTGRES_PASSWORD:?Run python scripts/dev_env.py}"
     volumes:
       - demo-data:/var/lib/postgresql/data
+      - ./demo/shopsphere/baseline/010-schema-and-seed.sql:/docker-entrypoint-initdb.d/010-schema-and-seed.sql:ro
     networks: [demo]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shopsphere", "-d", "shopsphere"]
