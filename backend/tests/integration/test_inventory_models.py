@@ -101,7 +101,7 @@ def test_project_children_cannot_mix_tenants(db, inventory):
 def test_deployment_and_token_reject_cross_project_or_tenant_references(db, inventory):
     first, second, other, actor, _ = inventory
     hashed = sha256(b"synthetic-service-token").hexdigest()
-    add(db, ServiceToken(**first, token_hash=hashed))
+    add(db, ServiceToken(**first, target_key="shop-sphere-staging", token_hash=hashed))
     for invalid in (second, other):
         for resource in ("environment", "service"):
             field = f"{resource}_id"
@@ -111,7 +111,8 @@ def test_deployment_and_token_reject_cross_project_or_tenant_references(db, inve
                 f"fk_deployments_{resource}_scope",
             )
             reject(
-                db, ServiceToken(**mismatched, token_hash="a" * 64),
+                db,
+                ServiceToken(**mismatched, target_key="shop-sphere-staging", token_hash="a" * 64),
                 f"fk_service_tokens_{resource}_scope",
             )
 
@@ -132,6 +133,7 @@ def test_inventory_rejects_invalid_actor_dates_and_raw_tokens(db, inventory):
         "ck_deployments_time_order", "23514",
     )
     reject(
-        db, ServiceToken(**first, token_hash="synthetic-raw-token"),
+        db,
+        ServiceToken(**first, target_key="shop-sphere-staging", token_hash="synthetic-raw-token"),
         "ck_service_tokens_token_hash", "23514",
     )

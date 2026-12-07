@@ -129,6 +129,7 @@ class ServiceToken(CreatedAt, Base):
             name="fk_service_tokens_service_scope",
         ),
         CheckConstraint("token_hash ~ '^[0-9a-f]{64}$'", name="token_hash"),
+        UniqueConstraint("org_id", "id"),
         Index("ix_service_tokens_environment_scope", "org_id", "project_id", "environment_id"),
         Index("ix_service_tokens_service_scope", "org_id", "project_id", "service_id"),
     )
@@ -138,5 +139,6 @@ class ServiceToken(CreatedAt, Base):
     project_id: Mapped[UUID]
     environment_id: Mapped[UUID]
     service_id: Mapped[UUID]
+    target_key: Mapped[str] = mapped_column(String(255))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
