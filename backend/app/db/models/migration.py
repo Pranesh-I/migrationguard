@@ -56,6 +56,7 @@ class Migration(CreatedAt, Base):
              "approved_fixture_recipes.environment_id", "approved_fixture_recipes.id"],
             name="fk_migrations_approved_recipe_scope",
         ),
+        UniqueConstraint("org_id", "project_id", "environment_id", "id"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256"),
         CheckConstraint("source = 'upload'", name="source"),
         CheckConstraint(f"file_count BETWEEN 1 AND {MAX_MIGRATION_FILES}", name="file_count"),

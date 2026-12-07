@@ -1,6 +1,14 @@
 from app.db.models.audit import AuditEvent
 from app.db.models.identity import Invitation, Membership, Organization, User, UserSession
 from app.db.models.inventory import Deployment, Environment, Project, Service, ServiceToken
+from app.db.models.jobs import (
+    AnalysisEvidenceSnapshot,
+    AnalysisFinding,
+    AnalysisJob,
+    AnalysisReport,
+    OutboxEvent,
+    SandboxRun,
+)
 from app.db.models.migration import ApprovedFixtureRecipe, Migration, MigrationFile
 from app.db.models.snapshot import SchemaSnapshot
 from app.db.models.telemetry import (
@@ -11,6 +19,10 @@ from app.db.models.telemetry import (
 )
 
 __all__ = [
+    "AnalysisEvidenceSnapshot",
+    "AnalysisFinding",
+    "AnalysisJob",
+    "AnalysisReport",
     "ApprovedFixtureRecipe",
     "AuditEvent",
     "CoverageBucket",
@@ -23,7 +35,9 @@ __all__ = [
     "MigrationFile",
     "ObservationBucket",
     "Organization",
+    "OutboxEvent",
     "Project",
+    "SandboxRun",
     "SchemaSnapshot",
     "Service",
     "ServiceToken",
