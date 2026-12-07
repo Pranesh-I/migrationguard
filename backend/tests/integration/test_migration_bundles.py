@@ -79,7 +79,8 @@ def test_rejects_invalid_uploads_without_partial_rows(client, tenants):
     assert upload(client, owner, huge, status=413)["code"] == "migration_too_large"
     headers = browser_headers(client)
     assert client.post(url, content=b"{}", headers=headers).status_code == 415
-    for raw, status in ((b'{"files":[{"sql":"\xff"}]}', 422), (b" " * (2097152 + 1), 413)):
+    malformed_utf8 = b'{"files":[{"path":"change.sql","sql":"\xff"}]}'
+    for raw, status in ((malformed_utf8, 422), (b" " * (2097152 + 1), 413)):
         response = client.post(
             url, content=raw, headers=headers | {"Content-Type": "application/json"},
         )

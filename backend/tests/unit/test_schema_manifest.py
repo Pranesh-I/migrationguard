@@ -108,6 +108,13 @@ def test_structural_changes_get_distinct_hashes(manifest, change):
     assert canonical(manifest).sha256 != original.sha256
 
 
+def test_composite_constraint_column_order_changes_hash(manifest):
+    baseline = canonical(manifest)
+    composite = manifest["schemas"][1]["tables"][0]["constraints"][1]
+    composite["definition"] = 'UNIQUE ("Last", "Émail")'
+    assert canonical(manifest).sha256 != baseline.sha256
+
+
 @pytest.mark.parametrize(("field", "value", "expected"), [
     ("manifest_version", 2, "manifest version"),
     ("postgres_major", 17, "PostgreSQL major version 16"),
