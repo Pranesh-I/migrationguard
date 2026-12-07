@@ -1087,6 +1087,30 @@
         "title": "ProjectPatch",
         "type": "object"
       },
+      "QueryBatchReceipt": {
+        "properties": {
+          "batch_id": {
+            "format": "uuid",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "snapshot_matches_baseline": {
+            "title": "Snapshot Matches Baseline",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch_id",
+          "duplicate",
+          "snapshot_matches_baseline"
+        ],
+        "title": "QueryBatchReceipt",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "properties": {
           "checks": {
@@ -1611,6 +1635,12 @@
         ],
         "title": "TelemetryTokenInput",
         "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "TelemetryBearer": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -7337,6 +7367,332 @@
         "summary": "Rotate",
         "tags": [
           "telemetry tokens"
+        ]
+      }
+    },
+    "/api/v1/telemetry/query-batches": {
+      "post": {
+        "operationId": "receive_batch_api_v1_telemetry_query_batches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "batch_id": {
+                    "format": "uuid",
+                    "title": "Batch Id",
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "dropped": {
+                        "maximum": 1000000.0,
+                        "minimum": 0.0,
+                        "title": "Dropped",
+                        "type": "integer"
+                      },
+                      "gaps": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": {
+                              "maximum": 1000000.0,
+                              "minimum": 1.0,
+                              "type": "integer"
+                            },
+                            "propertyNames": {
+                              "enum": [
+                                "ambiguous_column",
+                                "resolution_error",
+                                "template_too_large",
+                                "too_many_dependencies",
+                                "unknown_column",
+                                "unknown_qualifier",
+                                "unknown_relation",
+                                "unparseable_template",
+                                "unproven_search_path",
+                                "unsupported_relation",
+                                "unsupported_scope"
+                              ]
+                            },
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "title": "Gaps"
+                      },
+                      "seen": {
+                        "maximum": 1000000.0,
+                        "minimum": 0.0,
+                        "title": "Seen",
+                        "type": "integer"
+                      },
+                      "unresolved": {
+                        "maximum": 1000000.0,
+                        "minimum": 0.0,
+                        "title": "Unresolved",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "seen",
+                      "unresolved",
+                      "dropped"
+                    ],
+                    "title": "QueryCoverage",
+                    "type": "object"
+                  },
+                  "observations": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "column": {
+                          "maxLength": 63,
+                          "title": "Column",
+                          "type": "string"
+                        },
+                        "count": {
+                          "maximum": 1000000.0,
+                          "minimum": 1.0,
+                          "title": "Count",
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "enum": [
+                            "column",
+                            "relation",
+                            "row_shape",
+                            "positional_insert"
+                          ],
+                          "title": "Kind",
+                          "type": "string"
+                        },
+                        "observed_at": {
+                          "format": "date-time",
+                          "title": "Observed At",
+                          "type": "string"
+                        },
+                        "operation": {
+                          "enum": [
+                            "SELECT",
+                            "INSERT",
+                            "UPDATE",
+                            "DELETE"
+                          ],
+                          "title": "Operation",
+                          "type": "string"
+                        },
+                        "schema": {
+                          "maxLength": 63,
+                          "minLength": 1,
+                          "title": "Schema",
+                          "type": "string"
+                        },
+                        "table": {
+                          "maxLength": 63,
+                          "minLength": 1,
+                          "title": "Table",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "schema",
+                        "table",
+                        "column",
+                        "kind",
+                        "operation",
+                        "observed_at",
+                        "count"
+                      ],
+                      "title": "QueryObservation",
+                      "type": "object"
+                    },
+                    "maxItems": 256,
+                    "title": "Observations",
+                    "type": "array"
+                  },
+                  "sent_at": {
+                    "format": "date-time",
+                    "title": "Sent At",
+                    "type": "string"
+                  },
+                  "snapshot_sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "title": "Snapshot Sha256",
+                    "type": "string"
+                  },
+                  "version": {
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                    "title": "Version",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "batch_id",
+                  "sent_at",
+                  "version",
+                  "snapshot_sha256",
+                  "observations",
+                  "coverage"
+                ],
+                "title": "QueryBatch",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryBatchReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authentication required or credentials invalid",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request body is too large",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported request content type",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`invalid_request` for invalid paths, fields or query parameters, `invalid_cursor` for a malformed pagination cursor, or `password_required` when accepting an invitation requires a new password.",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              },
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "TelemetryBearer": []
+          }
+        ],
+        "summary": "Receive Batch",
+        "tags": [
+          "telemetry"
         ]
       }
     }

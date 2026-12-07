@@ -5,6 +5,7 @@ from secrets import token_urlsafe
 from typing import Annotated, TypeGuard
 
 from fastapi import Header, Request, Response
+from redis import Redis
 from redis.exceptions import RedisError
 
 from app.core.errors import ApiError
@@ -104,6 +105,10 @@ def require_browser_mutation(
         raise ApiError(403, "invalid_csrf", "Missing or invalid CSRF token")
 
 
+def rate_limit_retry_after(broker: Redis, key: str, *, limit: int, window: int) -> int:
+    return broker.eval(_COUNT_ATTEMPT, 1, key, limit, window)
+
+
 def limit_auth(request: Request) -> None:
     settings: Settings = request.app.state.settings
     broker = request.app.state.broker
@@ -115,8 +120,8 @@ def limit_auth(request: Request) -> None:
     operation = request.url.path.rsplit("/", 1)[-1]
     key = f"migrationguard:auth-rate:v1:{operation}:{bucket}"
     try:
-        retry_after = broker.eval(
-            _COUNT_ATTEMPT, 1, key, settings.auth_rate_limit, settings.auth_rate_window_seconds
+        retry_after = rate_limit_retry_after(
+            broker, key, limit=settings.auth_rate_limit, window=settings.auth_rate_window_seconds,
         )
     except RedisError:
         raise ApiError(

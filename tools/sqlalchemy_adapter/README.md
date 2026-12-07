@@ -18,6 +18,42 @@ The caller owns transport, scheduling and backoff. Failed sends retain the
 same payload and batch UUID until accepted. A heartbeat can send an empty
 batch. Call `close()` as part of shutdown to detach the listener.
 
+## Send batches to MigrationGuard
+
+Import a snapshot for the target environment before enabling the adapter. An org
+admin issues a credential with `POST /api/v1/services/{service_id}/telemetry-tokens`
+and the environment ID. Store the returned secret in the application's secret
+store. Give its transport to the background worker. For example, with a shared
+`httpx.Client` configured with the MigrationGuard base URL and a request timeout:
+
+```python
+def send_batch(payload):
+    response = client.post(
+        "/api/v1/telemetry/query-batches",
+        headers={
+            "Authorization": f"Bearer {telemetry_secret}",
+            "Content-Type": "application/json",
+        },
+        content=payload,
+    )
+    response.raise_for_status()
+    return response.status_code == 200
+```
+
+The server derives the organization, project, environment and service from the
+token. A `200` acknowledges both first-time and duplicate batches. Retry
+transient failures with the same payload and follow the `Retry-After` header
+on a `429`. The default per-token budget is 120 requests per 60 seconds.
+The API accepts JSON up to 256 KiB, with a 24-hour submission window and up to
+five minutes of future skew. A `422` signals an invalid or expired batch.
+
+A batch's `sent_at` is fixed when it leaves the local queue for its first
+attempt. A snapshot hash must belong to the configured target. A known older
+snapshot is accepted with `snapshot_matches_baseline: false`, and its hash
+stays attached to the stored observations and heartbeat.
+
+## Configure the target engine
+
 Set `search_path` only when the target engine's effective schema order is fixed
 and matches the supplied names, with no other schemas or temporary relations
 shadowing those names. Omit it when the order is unknown. Unqualified references

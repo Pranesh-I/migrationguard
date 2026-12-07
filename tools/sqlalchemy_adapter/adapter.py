@@ -98,6 +98,7 @@ class TelemetryAdapter:
 
         return json.dumps({
             "batch_id": str(uuid4()),
+            "sent_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "version": self._version,
             "snapshot_sha256": self._resolver.snapshot_sha256,
             "observations": observations,

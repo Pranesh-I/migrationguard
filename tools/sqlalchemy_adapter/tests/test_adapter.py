@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -167,6 +168,12 @@ def test_real_postgres_capture_and_retry(caplog):
                 assert attempts[0] == attempts[1] == attempts[2]
                 payload = json.loads(attempts[0])
                 assert UUID(payload["batch_id"]).version == 4
+                sent_at = datetime.fromisoformat(payload["sent_at"])
+                assert sent_at.tzinfo is UTC
+                assert all(
+                    datetime.fromisoformat(item["observed_at"]) <= sent_at
+                    for item in payload["observations"]
+                )
                 assert payload["snapshot_sha256"] == "a" * 64
                 assert payload["coverage"] == {"seen": 2, "unresolved": 0, "dropped": 1, "gaps": {}}
                 assert {o["column"] for o in payload["observations"]} == {"", "id", "email"}
