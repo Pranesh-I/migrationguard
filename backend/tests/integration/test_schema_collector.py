@@ -6,14 +6,19 @@ from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 from secrets import token_hex
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
 from psycopg import sql
+from sqlalchemy import select
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
+from app.analysis.operations import ObjectKey
+from app.analysis.parser import project_migration
 from app.analysis.schema import canonicalize_manifest
+from app.db.models import MigrationFile
 from tests.integration.browser import browser_headers, register
 from tests.integration.tenants import API
 
@@ -168,7 +173,7 @@ def test_collector_keeps_composite_keys_and_same_named_tables_in_their_schemas(t
 
 
 def test_shopsphere_workflow_keeps_exact_original_inputs_after_baseline_changes(
-    client, seed_inventory,
+    client, seed_inventory, engine,
 ):
     admin = register(client, "baseline-workflow")
     inventory = seed_inventory(admin)
@@ -230,3 +235,43 @@ def test_shopsphere_workflow_keeps_exact_original_inputs_after_baseline_changes(
         {**file, "sequence": index, "sha256": sha256(file["sql"].encode()).hexdigest()}
         for index, file in enumerate(files, 1)
     ]
+    with Session(engine) as db:
+        stored = list(db.scalars(select(MigrationFile).where(
+            MigrationFile.migration_id == UUID(bundle["id"]),
+        )))
+        projected = project_migration(stored, original_detail["manifest"])
+    assert projected.complete
+    assert [item.kind for item in projected.operations] == ["alter_column_type", "drop_column"]
+    assert [item.source.path for item in projected.operations] == filenames
+    assert projected.operations[0].data_type == "bytea"
+    assert projected.operations[0].has_expression
+    assert projected.operations[1].original == ObjectKey("public", "users", "column", "email")
+    projected_users = next(table for table in projected.tables if table.name == "users")
+    assert "email" not in {column.name for column in projected_users.columns}
+
+
+def test_parser_extracts_each_real_shopsphere_migration(target):
+    dsn, _ = target
+    captured = run_collector(dsn, "public")
+    assert captured.returncode == 0, captured.stderr
+    manifest = json.loads(canonicalize_manifest(captured.stdout.encode()).canonical_bytes)
+    for filename, kind, column, new_value in (
+        ("01-drop-user-email.sql", "drop_column", "email", None),
+        ("02-rename-user-email.sql", "rename_column", "email", "email_address"),
+        ("03-add-nullable-nickname.sql", "add_column", "nickname", None),
+        ("04-change-user-email-type.sql", "alter_column_type", "email", "bytea"),
+        ("05-create-user-directory-view.sql", "unsupported", "user_directory", None),
+    ):
+        raw = (SHOPSPHERE_MIGRATIONS / filename).read_bytes()
+        migration = MigrationFile(
+            sequence=1, path=filename, sql_text=raw.decode(), sha256=sha256(raw).hexdigest(),
+        )
+        result = project_migration([migration], manifest)
+        operation, = result.operations
+        assert operation.source.path == filename
+        assert operation.source.statement_index == 1
+        assert (operation.kind, operation.target.name) == (kind, column)
+        assert (operation.new_name or operation.data_type) == new_value
+        assert result.complete == (kind != "unsupported")
+        if kind == "unsupported":
+            assert operation.reason == "unsupported_view"
