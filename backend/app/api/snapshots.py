@@ -7,6 +7,7 @@ from app.analysis.diff import compare_manifests
 from app.analysis.schema import MAX_MANIFEST_BYTES
 from app.api.deps import DB, CurrentUser
 from app.api.errors import error_responses
+from app.api.request_body import bounded_json
 from app.api.schemas.common import Page, Paging
 from app.api.schemas.snapshots import (
     BaselineResponse,
@@ -15,7 +16,6 @@ from app.api.schemas.snapshots import (
     SnapshotDiff,
     SnapshotSummary,
 )
-from app.core.errors import ApiError
 from app.core.security import require_browser_mutation
 from app.db.models import SchemaSnapshot
 from app.domain import inventory, snapshots
@@ -24,15 +24,10 @@ router = APIRouter(tags=["snapshots"], responses=error_responses(401, 403, 404, 
 
 
 async def read_manifest(request: Request) -> bytes:
-    media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if media_type != "application/json":
-        raise ApiError(415, "unsupported_media_type", "Send a JSON schema manifest")
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_MANIFEST_BYTES:
-            raise ApiError(413, "manifest_too_large", "Schema manifest exceeds the byte limit")
-        body.extend(chunk)
-    return bytes(body)
+    return await bounded_json(
+        request, limit=MAX_MANIFEST_BYTES, expected="Send a JSON schema manifest",
+        too_large="manifest_too_large", limit_message="Schema manifest exceeds the byte limit",
+    )
 
 
 @router.post(
