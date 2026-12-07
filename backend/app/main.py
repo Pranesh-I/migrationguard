@@ -10,6 +10,7 @@ from redis import Redis
 from starlette.exceptions import HTTPException
 
 from app.api.auth import router as auth_router
+from app.api.dependencies import router as dependencies_router
 from app.api.errors import (
     api_error_response,
     error_response,
@@ -78,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(migrations_router, prefix="/api/v1")
     app.include_router(telemetry_tokens_router, prefix="/api/v1")
     app.include_router(telemetry_router, prefix="/api/v1")
+    app.include_router(dependencies_router, prefix="/api/v1")
     app.add_exception_handler(ApiError, api_error_response)
     app.add_exception_handler(HTTPException, http_error)
     app.add_exception_handler(RequestValidationError, validation_error)
