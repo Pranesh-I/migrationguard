@@ -1,6 +1,7 @@
 from typing import Literal
 from uuid import UUID
 
+from app.analysis.diff import SchemaChange
 from app.api.schemas.common import BodyUUID, Input, Output, UtcTimestamp
 
 
@@ -18,6 +19,12 @@ class SnapshotSummary(Output):
 
 class SnapshotDetail(SnapshotSummary):
     manifest: dict[str, object]
+
+
+class SnapshotDiff(Output):
+    baseline_id: UUID
+    candidate_id: UUID
+    changes: list[SchemaChange]
 
 
 class BaselineSelection(Input):

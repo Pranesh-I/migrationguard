@@ -65,6 +65,10 @@ def test_import_select_and_read_immutable_snapshot_history(client, tenants, engi
     assert older.json() == {"items": [first], "next_cursor": None}
     detail = client.get(f"{API}/snapshots/{first['id']}")
     assert detail.json() == {**first, "manifest": original}
+    diff = client.get(f"{API}/snapshots/{first['id']}/diff", params={"to": second["id"]})
+    assert diff.status_code == 200
+    assert diff.json()["changes"][0]["name"] == "email"
+    assert diff.json()["changes"][0]["operation"] == "added"
 
     switched = post(client, environment + "/baseline", {"snapshot_id": second["id"]}, 200)
     post(client, environment + "/baseline", {"snapshot_id": second["id"]}, 200)
@@ -95,6 +99,10 @@ def test_snapshot_permissions_and_cross_environment_selection(client, tenants, e
     }, 201, headers=headers).json()
     same_org = f"{API}/environments/{other_environment['id']}/baseline"
     assert post(client, same_org, choice, 404, headers=headers).json()["code"] == "not_found"
+    other = post(client, f"{API}/environments/{other_environment['id']}/snapshots",
+                 manifest(), 201, headers=headers).json()
+    diff_url = f"{API}/snapshots/{snapshot['id']}/diff"
+    assert client.get(diff_url, params={"to": other["id"]}).status_code == 404
     post(client, scope(second) + "/baseline", choice, 404, headers=headers)
 
     for member in (first.viewer, first.developer):
@@ -107,6 +115,7 @@ def test_snapshot_permissions_and_cross_environment_selection(client, tenants, e
     use_session(client, second.admin["token"])
     headers = browser_headers(client)
     assert client.get(f"{API}/snapshots/{snapshot['id']}").status_code == 404
+    assert client.get(diff_url, params={"to": snapshot["id"]}).status_code == 404
     assert client.get(home + "/snapshots").status_code == 404
     post(client, home + "/snapshots", manifest(), 404, headers=headers)
     post(client, scope(second) + "/baseline", choice, 404, headers=headers)

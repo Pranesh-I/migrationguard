@@ -62,6 +62,20 @@ def get_snapshot(db: Session, snapshot_id: UUID, user_id: UUID) -> SchemaSnapsho
     return snapshot
 
 
+def get_comparison_snapshot(
+    db: Session, baseline: SchemaSnapshot, candidate_id: UUID,
+) -> SchemaSnapshot:
+    candidate = db.scalar(select(SchemaSnapshot).where(
+        SchemaSnapshot.id == candidate_id,
+        SchemaSnapshot.org_id == baseline.org_id,
+        SchemaSnapshot.project_id == baseline.project_id,
+        SchemaSnapshot.environment_id == baseline.environment_id,
+    ))
+    if candidate is None:
+        raise ApiError(404, "not_found", "Snapshot not found")
+    return candidate
+
+
 def select_baseline(
     db: Session, environment: Environment, snapshot_id: UUID, user_id: UUID,
 ) -> SchemaSnapshot:

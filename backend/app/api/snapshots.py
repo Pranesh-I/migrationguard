@@ -1,8 +1,9 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
+from app.analysis.diff import compare_manifests
 from app.analysis.schema import MAX_MANIFEST_BYTES
 from app.api.deps import DB, CurrentUser
 from app.api.errors import error_responses
@@ -11,6 +12,7 @@ from app.api.schemas.snapshots import (
     BaselineResponse,
     BaselineSelection,
     SnapshotDetail,
+    SnapshotDiff,
     SnapshotSummary,
 )
 from app.core.errors import ApiError
@@ -68,6 +70,16 @@ def list_snapshots(
 @router.get("/snapshots/{snapshot_id}")
 def read_snapshot(snapshot_id: UUID, user: CurrentUser, db: DB) -> SnapshotDetail:
     return SnapshotDetail.model_validate(snapshots.get_snapshot(db, snapshot_id, user.id))
+
+
+@router.get("/snapshots/{snapshot_id}/diff")
+def diff_snapshots(
+    snapshot_id: UUID, to: Annotated[UUID, Query()], user: CurrentUser, db: DB,
+) -> SnapshotDiff:
+    baseline = snapshots.get_snapshot(db, snapshot_id, user.id)
+    candidate = snapshots.get_comparison_snapshot(db, baseline, to)
+    changes = compare_manifests(baseline.manifest, candidate.manifest)
+    return SnapshotDiff(baseline_id=baseline.id, candidate_id=candidate.id, changes=changes)
 
 
 @router.post(
