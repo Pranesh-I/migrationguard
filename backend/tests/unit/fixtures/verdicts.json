@@ -1,0 +1,51 @@
+{
+  "nullable_column_passed": {
+    "max_severity": "LOW",
+    "coverage": {
+      "status": "OBSERVED",
+      "reasons": []
+    },
+    "rehearsal": "PASSED",
+    "verdict": "PASS",
+    "reasons": []
+  },
+  "nullable_column_missing_rehearsal": {
+    "max_severity": "LOW",
+    "coverage": {
+      "status": "OBSERVED",
+      "reasons": []
+    },
+    "rehearsal": "SKIPPED",
+    "verdict": "REVIEW",
+    "reasons": [
+      "rehearsal_skipped"
+    ]
+  },
+  "nullable_column_failed_rehearsal": {
+    "max_severity": "LOW",
+    "coverage": {
+      "status": "OBSERVED",
+      "reasons": []
+    },
+    "rehearsal": "FAILED",
+    "verdict": "BLOCK",
+    "reasons": [
+      "rehearsal_failed"
+    ]
+  },
+  "drop_column_passed_with_unknown_coverage": {
+    "max_severity": "HIGH",
+    "coverage": {
+      "status": "UNKNOWN",
+      "reasons": [
+        "stale_heartbeat"
+      ]
+    },
+    "rehearsal": "PASSED",
+    "verdict": "BLOCK",
+    "reasons": [
+      "high_or_critical_severity",
+      "unknown_coverage"
+    ]
+  }
+}
