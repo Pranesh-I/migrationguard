@@ -19,7 +19,7 @@ pytestmark = pytest.mark.integration
 ROUTE = f"{API}/telemetry/query-batches"
 
 
-def _snapshot(client, tenant, column):
+def _snapshot(client, tenant, column, *, select_baseline=True):
     columns = [{
         "name": column, "position": 1, "type": "text", "nullable": True,
         "default": None, "identity": None, "generated": None,
@@ -30,9 +30,10 @@ def _snapshot(client, tenant, column):
                            headers=browser_headers(client))
     assert response.status_code == 201, response.text
     snapshot = response.json()
-    response = client.post(f"{path}/baseline", json={"snapshot_id": snapshot["id"]},
-                           headers=browser_headers(client))
-    assert response.status_code == 200, response.text
+    if select_baseline:
+        response = client.post(f"{path}/baseline", json={"snapshot_id": snapshot["id"]},
+                               headers=browser_headers(client))
+        assert response.status_code == 200, response.text
     return snapshot
 
 
@@ -77,6 +78,15 @@ def _rows(db, model, snapshot):
     return list(db.scalars(select(model).where(model.org_id == UUID(snapshot["org_id"]))))
 
 
+def _set_ingest_clock(monkeypatch, now):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    monkeypatch.setattr(telemetry, "datetime", FixedClock)
+
+
 def test_concurrent_retries_and_rotation_count_one_batch(client, target, engine, monkeypatch):
     _, snapshot, credential = target
     batch = _batch(snapshot)
@@ -115,13 +125,7 @@ def test_rollups_use_utc_dates_and_empty_heartbeat_preserves_stale_hash(
 ):
     tenant, snapshot, credential = target
     now = datetime(2026, 12, 7, 0, 3, tzinfo=UTC)
-
-    class FixedClock(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return now.astimezone(tz)
-
-    monkeypatch.setattr(telemetry, "datetime", FixedClock)
+    _set_ingest_clock(monkeypatch, now)
     offset = timezone(timedelta(hours=5, minutes=30))
     first, middle, last = (now - timedelta(minutes=minutes) for minutes in (10, 9, 8))
     batch = _batch(snapshot, at=now - timedelta(minutes=1))
@@ -211,6 +215,33 @@ def test_storage_failure_rolls_back_receipt_and_observations(
         _submit(client, credential, batch, 503)
     assert database_state() == before
     assert _submit(client, credential, batch).json()["duplicate"] is False
+
+
+def test_ingest_enforces_exact_clock_bounds(client, target, monkeypatch, database_state):
+    _, snapshot, credential = target
+    now = datetime(2026, 12, 7, 12, tzinfo=UTC)
+    _set_ingest_clock(monkeypatch, now)
+    oldest, latest = now - timedelta(hours=24), now + timedelta(minutes=5)
+    for boundary in (oldest, latest):
+        on_boundary = _batch(snapshot, at=boundary)
+        assert _submit(client, credential, on_boundary).json()["duplicate"] is False
+        assert _submit(client, credential, on_boundary).json()["duplicate"] is True
+
+    before = database_state()
+    tick = timedelta(microseconds=1)
+    for outside in (oldest - tick, latest + tick):
+        response = _submit(client, credential, _batch(snapshot, at=outside, heartbeat=True), 422)
+        assert response.json()["code"] == "telemetry_time_out_of_range"
+
+    for observed_at in (oldest - tick, now + tick):
+        batch = _batch(snapshot, at=now)
+        batch["observations"][0]["observed_at"] = observed_at.isoformat()
+        assert _submit(client, credential, batch, 422).json()["code"] == (
+            "telemetry_time_out_of_range"
+        )
+    naive = _batch(snapshot, at=now.replace(tzinfo=None), heartbeat=True)
+    assert _submit(client, credential, naive, 422).json()["code"] == "invalid_telemetry_batch"
+    assert database_state() == before
 
 
 def test_telemetry_rate_limit_is_per_token(client, target, monkeypatch, database_state):

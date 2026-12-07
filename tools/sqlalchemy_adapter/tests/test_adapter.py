@@ -1,6 +1,8 @@
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from threading import Event
 from uuid import UUID, uuid4
 
 import pytest
@@ -86,6 +88,26 @@ def test_shape_and_case_are_preserved(resolver):
     assert {dep.schema for dep in unqualified.dependencies} == {"public"}
 
 
+def test_aliases_keep_colliding_relations_and_wildcard_scope_distinct(resolver):
+    joined = (
+        ' FROM public.users AS "Rows" JOIN "Archive".users AS rows '
+        'ON "Rows".id = rows.id WHERE rows.old_email <> %(email)s'
+    )
+    result = resolver.resolve('SELECT "Rows".*' + joined)
+    assert result.gap is None
+    assert {(dep.schema, dep.table, dep.kind, dep.column) for dep in result.dependencies} == {
+        ("public", "users", "relation", ""),
+        ("public", "users", "row_shape", ""),
+        ("public", "users", "column", "id"),
+        ("Archive", "users", "relation", ""),
+        ("Archive", "users", "column", "id"),
+        ("Archive", "users", "column", "old_email"),
+    }
+    ambiguous = resolver.resolve("SELECT id" + joined)
+    assert ambiguous.gap == "ambiguous_column"
+    assert ambiguous.dependencies == ()
+
+
 def test_join_conditions_use_only_visible_relations(resolver):
     result = resolver.resolve(
         'SELECT o.total FROM users u JOIN orders o ON email IS NOT NULL '
@@ -130,18 +152,25 @@ def test_parser_fallback_does_not_log_query_text(resolver, caplog):
     assert "synthetic_private_relation" not in caplog.text
 
 
-def test_real_postgres_capture_and_retry(caplog):
+@pytest.fixture
+def postgres_url():
     url = os.getenv("TEST_DATABASE_ADMIN_URL")
     if not url:
         pytest.skip("Set TEST_DATABASE_ADMIN_URL for the PostgreSQL adapter test")
-    target = create_engine(url)
-    other = create_engine(url)
+    return url
+
+
+def test_real_postgres_capture_and_retry(caplog, postgres_url):
+    target = create_engine(postgres_url)
+    other = create_engine(postgres_url)
     schema = "adapter_" + uuid4().hex
     resolver = SnapshotResolver(snapshot((schema, {"users": ("id", "email")})))
     try:
         with target.connect() as connection:
             connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
-            connection.exec_driver_sql(f"CREATE TABLE {schema}.users (id int, email text)")
+            connection.exec_driver_sql(
+                f"CREATE TABLE {schema}.users (id int, email text, extra_column int DEFAULT 7)"
+            )
             adapter = TelemetryAdapter(target, resolver, "order-v1", capacity=2)
             try:
                 connection.execute(
@@ -191,6 +220,14 @@ def test_real_postgres_capture_and_retry(caplog):
                     "seen": 1, "unresolved": 1, "dropped": 0, "gaps": {"unsupported_scope": 1},
                 }
 
+                # The live schema has a column that the pinned snapshot does not know about.
+                assert connection.scalar(text(f"SELECT extra_column FROM {schema}.users")) == 7
+                assert adapter.flush(lambda body: attempts.append(body) or True)
+                drift = json.loads(attempts[-1])
+                assert drift["observations"] == []
+                assert drift["coverage"]["gaps"] == {"unknown_column": 1}
+                assert b"extra_column" not in attempts[-1]
+
                 connection.exec_driver_sql(
                     f"SELECT 3 FROM {schema}.users",
                     execution_options={"migrationguard_telemetry_skip": True},
@@ -206,3 +243,83 @@ def test_real_postgres_capture_and_retry(caplog):
     finally:
         target.dispose()
         other.dispose()
+
+
+def test_parser_and_transport_failures_leave_postgres_queries_usable(
+    postgres_url, monkeypatch, caplog,
+):
+    target = create_engine(postgres_url, hide_parameters=True)
+    schema = "adapter_" + uuid4().hex
+    resolver = SnapshotResolver(snapshot((schema, {"Users": ("Email",)})))
+    try:
+        with target.connect() as connection:
+            connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
+            connection.exec_driver_sql(f'CREATE TABLE {schema}."Users" ("Email" text)')
+            query = text(f'SELECT "Email" FROM {schema}."Users" WHERE "Email" = :email')
+            private = "synthetic-sensitive-bind@example.test"
+            connection.execute(
+                text(f'INSERT INTO {schema}."Users" VALUES (:email)'), {"email": private},
+            )
+            adapter = TelemetryAdapter(target, resolver, "user-v1", capacity=1)
+            try:
+                assert connection.scalar(query, {"email": private}) == private
+                attempts = []
+                transport_started, release_transport = Event(), Event()
+
+                def failing_transport(payload):
+                    attempts.append(payload)
+                    transport_started.set()
+                    assert release_transport.wait(10), "Database queries waited for telemetry"
+                    raise OSError("synthetic transport diagnostic")
+
+                def broken_parser(*args, **kwargs):
+                    raise RuntimeError(f"synthetic parser diagnostic: {private}")
+
+                with ThreadPoolExecutor(max_workers=1) as executor:
+                    pending = executor.submit(adapter.flush, failing_transport)
+                    try:
+                        assert transport_started.wait(10)
+                        monkeypatch.setattr(resolver, "resolve", broken_parser)
+                        # Capture records a gap, then drops the next event from the full queue.
+                        replacement = "synthetic-replacement@example.test"
+                        update = text(
+                            f'UPDATE {schema}."Users" SET "Email" = :replacement '
+                            'WHERE "Email" = :email RETURNING "Email"'
+                        )
+                        updated = connection.scalar(
+                            update, {"replacement": replacement, "email": private},
+                        )
+                        assert updated == replacement
+                        assert connection.scalar(query, {"email": replacement}) == replacement
+                        assert not pending.done()
+                    finally:
+                        release_transport.set()
+                    with pytest.raises(OSError, match="synthetic transport diagnostic"):
+                        pending.result(timeout=10)
+
+                def accept(payload):
+                    attempts.append(payload)
+                    return True
+
+                assert adapter.flush(accept)
+                assert attempts[0] == attempts[1]
+                assert adapter.flush(accept)
+                original, recovery = map(json.loads, (attempts[0], attempts[2]))
+                assert original["batch_id"] != recovery["batch_id"]
+                assert {(item["table"], item["column"]) for item in original["observations"]} == {
+                    ("Users", ""), ("Users", "Email"),
+                }
+                assert recovery["observations"] == []
+                assert recovery["coverage"] == {
+                    "seen": 1, "unresolved": 1, "dropped": 1, "gaps": {"resolution_error": 1},
+                }
+                for payload in attempts:
+                    assert private.encode() not in payload and replacement.encode() not in payload
+                    assert b"synthetic parser diagnostic" not in payload
+                    assert b"synthetic transport diagnostic" not in payload
+                assert private not in caplog.text and replacement not in caplog.text
+            finally:
+                adapter.close()
+            connection.rollback()
+    finally:
+        target.dispose()

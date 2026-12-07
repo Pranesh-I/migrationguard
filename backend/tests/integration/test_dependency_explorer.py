@@ -244,3 +244,64 @@ def test_explorer_reads_ingested_observations_and_empty_heartbeats(client, tenan
     assert (item["status"], item["snapshot_sha256"], item["count"]) == (
         "current", snapshot["sha256"], 1,
     )
+
+
+def test_empty_column_results_still_account_for_older_live_versions(client, tenants, engine):
+    tenant, _ = tenants
+    snapshot = _snapshot(client, tenant, "email")
+    credential = _issue(client, tenant)
+    now = datetime.now(UTC)
+    scope = _scope(tenant, snapshot)
+    with Session(engine) as db, db.begin():
+        old = db.get(Deployment, UUID(tenant.inventory.deployment_id))
+        old.started_at = now - timedelta(days=45)
+        db.add(Deployment(
+            **scope, version="2.0.0", started_at=now - timedelta(hours=1),
+            asserted_by=UUID(tenant.admin["id"]),
+        ))
+        db.add(_heartbeat(scope, "1.0.0", snapshot["sha256"], now - timedelta(hours=25)))
+
+    _submit(client, credential, _batch(snapshot, heartbeat=True) | {"version": "2.0.0"})
+    object_filter = {"schema": "public", "table": "users", "column": "email"}
+    stale = _read(client, tenant, **object_filter)
+    assert stale["items"] == [] and stale["coverage"]["status"] == "UNKNOWN"
+    versions = {row["version"]: row for row in stale["coverage"]["versions"]}
+    assert versions["1.0.0"]["reasons"] == ["stale_heartbeat"]
+    assert versions["2.0.0"]["status"] == "OBSERVED"
+
+    _submit(client, credential, _batch(snapshot, heartbeat=True) | {"version": "1.0.0"})
+    healthy = _read(client, tenant, **object_filter)
+    assert healthy["items"] == [] and healthy["coverage"]["status"] == "OBSERVED"
+    assert len(healthy["coverage"]["versions"]) == 2
+
+    gap = _batch(snapshot, heartbeat=True) | {
+        "version": "1.0.0",
+        "coverage": {"seen": 1, "unresolved": 1, "dropped": 1, "gaps": {"unknown_column": 1}},
+    }
+    _submit(client, credential, gap)
+    incomplete = _read(client, tenant, **object_filter)
+    assert incomplete["items"] == [] and incomplete["coverage"]["status"] == "UNKNOWN"
+    assert incomplete["coverage"]["reasons"] == ["dropped_queries", "unresolved_queries"]
+    healthy_version = _read(client, tenant, version="2.0.0", **object_filter)
+    assert healthy_version["items"] == [] and healthy_version["coverage"]["status"] == "OBSERVED"
+
+
+def test_fresh_heartbeat_without_baseline_context_is_unknown(client, tenants):
+    tenant, _ = tenants
+    snapshot = _snapshot(client, tenant, "email", select_baseline=False)
+    credential = _issue(client, tenant)
+    heartbeat = _batch(snapshot, heartbeat=True) | {"version": "1.0.0"}
+    assert _submit(client, credential, heartbeat).json()["snapshot_matches_baseline"] is False
+    missing = _read(client, tenant, version="1.0.0", column="email")
+    assert missing["items"] == [] and missing["coverage"]["status"] == "UNKNOWN"
+    assert missing["coverage"]["reasons"] == ["missing_baseline"]
+    assert missing["baseline_sha256"] is None
+
+    response = client.post(
+        _url(tenant, "baseline"), json={"snapshot_id": snapshot["id"]},
+        headers=browser_headers(client),
+    )
+    assert response.status_code == 200, response.text
+    pinned = _read(client, tenant, version="1.0.0", column="email")
+    assert pinned["items"] == [] and pinned["coverage"]["status"] == "OBSERVED"
+    assert pinned["baseline_sha256"] == snapshot["sha256"]
