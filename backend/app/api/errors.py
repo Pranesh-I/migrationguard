@@ -11,6 +11,8 @@ _DESCRIPTIONS = {
     403: "Role or browser protection check failed",
     404: "Resource not found in the caller's scope",
     409: "Resource or state conflict",
+    413: "Request body is too large",
+    415: "Unsupported request content type",
     422: (
         "`invalid_request` for invalid paths, fields or query parameters, "
         "`invalid_cursor` for a malformed pagination cursor, or "

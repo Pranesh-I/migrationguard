@@ -10,12 +10,20 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.core.pagination import decode_cursor, encode_cursor
-from app.db.models import Deployment, Environment, Membership, Project, Service
+from app.db.models import (
+    Deployment,
+    Environment,
+    Membership,
+    Migration,
+    Project,
+    SchemaSnapshot,
+    Service,
+)
 from app.domain import audit
 from app.domain.policy import Permission, allows
 
 Resource = TypeVar("Resource", Project, Environment, Service)
-PageItem = TypeVar("PageItem", Project, Environment, Service, Deployment)
+PageItem = TypeVar("PageItem", Project, Environment, Service, Deployment, SchemaSnapshot, Migration)
 Child = TypeVar("Child", Environment, Service)
 _UNIQUE_KEYS = {
     "uq_projects_org_id_slug",
@@ -36,6 +44,7 @@ def get_project(
     user_id: UUID,
     *,
     write: bool = False,
+    permission: Permission | None = None,
 ) -> Project:
     query = (
         select(Project, Membership.role)
@@ -49,7 +58,8 @@ def get_project(
     if row is None:
         raise ApiError(404, "not_found", "Inventory resource not found")
     project, role = row
-    permission = Permission.MANAGE_INVENTORY if write else Permission.VIEW
+    if permission is None:
+        permission = Permission.MANAGE_INVENTORY if write else Permission.VIEW
     if not allows(role, permission):
         raise ApiError(403, "forbidden", "Your role does not allow this action")
     return project
@@ -61,6 +71,21 @@ def children(model: type[Child], project: Project) -> Select[tuple[Child]]:
 
 def get_child(db: Session, model: type[Child], project: Project, resource_id: UUID) -> Child:
     return required(db.scalar(children(model, project).where(model.id == resource_id)))
+
+
+def get_environment_scope(
+    db: Session, environment_id: UUID, user_id: UUID, *, write: bool = False,
+    permission: Permission | None = None,
+) -> tuple[Project, Environment]:
+    project_id = db.scalar(
+        select(Environment.project_id)
+        .join(Membership, Membership.org_id == Environment.org_id)
+        .where(Environment.id == environment_id, Membership.user_id == user_id)
+    )
+    if project_id is None:
+        raise ApiError(404, "not_found", "Inventory resource not found")
+    project = get_project(db, project_id, user_id, write=write, permission=permission)
+    return project, get_child(db, Environment, project, environment_id)
 
 
 def page(

@@ -12,6 +12,9 @@ services:
   tests:
     build:
       secrets: [build_ca]
+  schema-collector:
+    build:
+      secrets: [build_ca]
 
 secrets:
   build_ca:
