@@ -1,4 +1,5 @@
 import os
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from secrets import token_hex
@@ -18,8 +19,8 @@ class TestPlatform:
     migration: URL
 
 
-@pytest.fixture(scope="session")
-def platform_database():
+@contextmanager
+def disposable_platform_database():
     admin = os.getenv("TEST_DATABASE_ADMIN_URL")
     if not admin:
         pytest.fail("TEST_DATABASE_ADMIN_URL is required for integration tests")
@@ -74,3 +75,9 @@ def platform_database():
             connection.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(db))
             connection.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(runtime))
             connection.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(migrator))
+
+
+@pytest.fixture(scope="session")
+def platform_database():
+    with disposable_platform_database() as platform:
+        yield platform
