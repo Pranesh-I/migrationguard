@@ -38,6 +38,7 @@ class Action(StrEnum):
     TOKEN_ROTATED = "service_token.rotated"
     TOKEN_REVOKED = "service_token.revoked"
     DEPENDENCY_DECLARED = "dependency.declared"
+    ANALYSIS_SUBMITTED = "analysis.submitted"
 
 
 class Target(StrEnum):
@@ -52,6 +53,7 @@ class Target(StrEnum):
     MIGRATION = "migration"
     SERVICE_TOKEN = "service_token"
     DECLARED_DEPENDENCY = "declared_dependency"
+    ANALYSIS_JOB = "analysis_job"
 
 
 _INVENTORY_FIELDS = frozenset({"slug", "name", "target_key", "allowed_schemas", "repository_url"})
