@@ -68,6 +68,7 @@ class Operation:
     source: StatementLocation
     target: ObjectKey | None = None
     original: ObjectKey | None = None
+    original_table: ObjectKey | None = None
     new_name: str | None = None
     data_type: str | None = None
     columns: tuple[ColumnShape, ...] = ()
@@ -161,6 +162,7 @@ class Catalog:
             original = column.original if column is not None else None
         operation = replace(
             operation, original=original if target.kind in {"table", "column"} else None,
+            original_table=table.original if table is not None else None,
         )
         unknown = operation.reason or qualification_error
         if key in self.opaque or (not creating and self._index_exists(key)):
