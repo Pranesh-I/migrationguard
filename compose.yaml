@@ -157,6 +157,26 @@ services:
     networks: [demo]
     logging: *logging
 
+  demo-services:
+    profiles: [demo-telemetry]
+    build: *backend-build
+    working_dir: /workspace
+    entrypoint: ["python", "-m", "demo.shopsphere.services"]
+    command: ["all"]
+    environment:
+      SHOPSPHERE_DATABASE_URL: "postgresql+psycopg://shopsphere:${DEMO_POSTGRES_PASSWORD:?Run python scripts/dev_env.py}@demo-db:5432/shopsphere"
+      SHOPSPHERE_TELEMETRY_URL: "http://web:8080"
+    volumes:
+      - ./demo/shopsphere/services:/workspace/demo/shopsphere/services:ro
+      - ./tools/sqlalchemy_adapter:/workspace/tools/sqlalchemy_adapter:ro
+    depends_on:
+      demo-db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks: [demo, edge]
+    logging: *logging
+
 networks:
   edge:
   platform:
