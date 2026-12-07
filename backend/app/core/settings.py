@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     audit_retention_days: int = Field(default=180, ge=1, le=3650)
     audit_retention_batch_size: int = Field(default=1000, ge=1, le=10000)
     max_sql_bytes: int = Field(default=262144, ge=1, le=262144)
+    telemetry_rate_limit: int = Field(default=120, ge=1, le=1000)
+    telemetry_rate_window_seconds: int = Field(default=60, ge=1, le=3600)
 
     @field_validator("app_origin")
     @classmethod

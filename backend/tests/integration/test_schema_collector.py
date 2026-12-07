@@ -3,17 +3,25 @@ import os
 import subprocess
 import sys
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 from secrets import token_hex
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
 from psycopg import sql
+from sqlalchemy import select
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
+from app.analysis.operations import ObjectKey
+from app.analysis.parser import project_migration
+from app.analysis.rules import Severity, evaluate_rules
 from app.analysis.schema import canonicalize_manifest
+from app.api.schemas.dependencies import DependencyExplorer
+from app.db.models import MigrationFile
 from tests.integration.browser import browser_headers, register
 from tests.integration.tenants import API
 
@@ -168,7 +176,7 @@ def test_collector_keeps_composite_keys_and_same_named_tables_in_their_schemas(t
 
 
 def test_shopsphere_workflow_keeps_exact_original_inputs_after_baseline_changes(
-    client, seed_inventory,
+    client, seed_inventory, engine,
 ):
     admin = register(client, "baseline-workflow")
     inventory = seed_inventory(admin)
@@ -230,3 +238,123 @@ def test_shopsphere_workflow_keeps_exact_original_inputs_after_baseline_changes(
         {**file, "sequence": index, "sha256": sha256(file["sql"].encode()).hexdigest()}
         for index, file in enumerate(files, 1)
     ]
+    with Session(engine) as db:
+        stored = list(db.scalars(select(MigrationFile).where(
+            MigrationFile.migration_id == UUID(bundle["id"]),
+        )))
+        projected = project_migration(stored, original_detail["manifest"])
+    assert projected.complete
+    assert [item.kind for item in projected.operations] == ["alter_column_type", "drop_column"]
+    assert [item.source.path for item in projected.operations] == filenames
+    assert projected.operations[0].data_type == "bytea"
+    assert projected.operations[0].has_expression
+    assert projected.operations[1].original == ObjectKey("public", "users", "column", "email")
+    projected_users = next(table for table in projected.tables if table.name == "users")
+    assert "email" not in {column.name for column in projected_users.columns}
+
+
+def test_parser_extracts_each_real_shopsphere_migration(target):
+    dsn, _ = target
+    captured = run_collector(dsn, "public")
+    assert captured.returncode == 0, captured.stderr
+    manifest = json.loads(canonicalize_manifest(captured.stdout.encode()).canonical_bytes)
+    for filename, kind, column, new_value in (
+        ("01-drop-user-email.sql", "drop_column", "email", None),
+        ("02-rename-user-email.sql", "rename_column", "email", "email_address"),
+        ("03-add-nullable-nickname.sql", "add_column", "nickname", None),
+        ("04-change-user-email-type.sql", "alter_column_type", "email", "bytea"),
+        ("05-create-user-directory-view.sql", "unsupported", "user_directory", None),
+    ):
+        raw = (SHOPSPHERE_MIGRATIONS / filename).read_bytes()
+        migration = MigrationFile(
+            sequence=1, path=filename, sql_text=raw.decode(), sha256=sha256(raw).hexdigest(),
+        )
+        result = project_migration([migration], manifest)
+        operation, = result.operations
+        assert operation.source.path == filename
+        assert operation.source.statement_index == 1
+        assert (operation.kind, operation.target.name) == (kind, column)
+        assert (operation.new_name or operation.data_type) == new_value
+        assert result.complete == (kind != "unsupported")
+        if kind == "unsupported":
+            assert operation.reason == "unsupported_view"
+
+
+def test_rules_reconcile_shopsphere_drop_and_rename_with_ingested_evidence(
+    client, seed_inventory, target,
+):
+    admin = register(client, "rules")
+    inventory = seed_inventory(admin)
+    scope = f"{API}/environments/{inventory.environment_id}"
+    deployments = scope + "/deployments"
+    services = f"{API}/projects/{inventory.project_id}/services"
+
+    def post(path, body, expected=201):
+        response = client.post(path, json=body, headers=browser_headers(client))
+        assert response.status_code == expected, response.text
+        return response.json()
+
+    dsn, _ = target
+    captured = run_collector(dsn, "public")
+    assert captured.returncode == 0, captured.stderr
+    manifest = json.loads(canonicalize_manifest(captured.stdout.encode()).canonical_bytes)
+    snapshot = post(scope + "/snapshots", manifest)
+    post(scope + "/baseline", {"snapshot_id": snapshot["id"]}, expected=200)
+    post(deployments, {"action": "retire", "deployment_id": inventory.deployment_id}, expected=200)
+
+    def send(token, version, columns, *, unresolved=False):
+        at = datetime.now(UTC).isoformat()
+        observations = [{
+            "schema": "public", "table": "users", "column": column,
+            "operation": "SELECT", "kind": "column" if column else "relation",
+            "count": 1, "observed_at": at,
+        } for column in columns]
+        response = client.post(f"{API}/telemetry/query-batches", json={
+            "batch_id": str(uuid4()), "sent_at": at, "version": version,
+            "snapshot_sha256": snapshot["sha256"], "observations": observations,
+            "coverage": {
+                "seen": 1, "dropped": 0, "unresolved": int(unresolved),
+                "gaps": {"ambiguous_column": 1} if unresolved else {},
+            },
+        }, headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == 200, response.text
+
+    credentials = {}
+    queries = {"user": ("email",), "order": ("email", "id"), "payment": ("", "id")}
+    for name, columns in queries.items():
+        service_id = inventory.service_id if name == "payment" else post(
+            services, {"slug": name},
+        )["id"]
+        version = f"{name}-v1"
+        post(deployments, {"action": "deploy", "service_id": service_id, "version": version})
+        credential = post(
+            f"{API}/services/{service_id}/telemetry-tokens",
+            {"environment_id": inventory.environment_id},
+        )["token"]
+        credentials[version] = credential
+        send(credential, version, columns)
+
+    def evidence():
+        response = client.get(scope + "/dependencies")
+        assert response.status_code == 200, response.text
+        view = DependencyExplorer.model_validate_json(response.content)
+        assert view.next_cursor is None
+        return view
+
+    observed = evidence()
+    assert observed.coverage.status == "OBSERVED"
+    send(credentials["payment-v1"], "payment-v1", (), unresolved=True)
+    incomplete = evidence()
+    assert incomplete.coverage.reasons == ["unresolved_queries"]
+    for filename in ("01-drop-user-email.sql", "02-rename-user-email.sql"):
+        raw = (SHOPSPHERE_MIGRATIONS / filename).read_bytes()
+        migration = MigrationFile(
+            sequence=1, path=filename, sql_text=raw.decode(), sha256=sha256(raw).hexdigest(),
+        )
+        projection = project_migration([migration], manifest)
+        for view in (observed, incomplete):
+            finding, = evaluate_rules(projection, view.coverage, view.items).findings
+            assert finding.severity == Severity.HIGH
+            assert finding.coverage.status == view.coverage.status
+            assert {row.version for row in finding.affected_versions} == {"user-v1", "order-v1"}
+            assert finding.source.path == filename and finding.remediation

@@ -10,6 +10,7 @@ from redis import Redis
 from starlette.exceptions import HTTPException
 
 from app.api.auth import router as auth_router
+from app.api.dependencies import router as dependencies_router
 from app.api.errors import (
     api_error_response,
     error_response,
@@ -22,6 +23,8 @@ from app.api.inventory import router as inventory_router
 from app.api.migrations import router as migrations_router
 from app.api.orgs import router as orgs_router
 from app.api.snapshots import router as snapshots_router
+from app.api.telemetry import router as telemetry_router
+from app.api.telemetry_tokens import router as telemetry_tokens_router
 from app.core.errors import ApiError
 from app.core.request_context import request_id
 from app.core.settings import Settings, postgres_url
@@ -74,6 +77,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(inventory_router, prefix="/api/v1")
     app.include_router(snapshots_router, prefix="/api/v1")
     app.include_router(migrations_router, prefix="/api/v1")
+    app.include_router(telemetry_tokens_router, prefix="/api/v1")
+    app.include_router(telemetry_router, prefix="/api/v1")
+    app.include_router(dependencies_router, prefix="/api/v1")
     app.add_exception_handler(ApiError, api_error_response)
     app.add_exception_handler(HTTPException, http_error)
     app.add_exception_handler(RequestValidationError, validation_error)
