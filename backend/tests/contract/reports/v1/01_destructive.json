@@ -1,0 +1,169 @@
+{
+  "description": "Golden ShopSphere case: dropping users.email blocks. User and Order read the column; Payment reads only users.id and is not affected.",
+  "excerpt": {
+    "coverage": "OBSERVED",
+    "coverage_reasons": [],
+    "findings": [
+      {
+        "affected_versions": [
+          {
+            "service_id": "6f1c2a10-0000-4000-8000-0000000000a1",
+            "version": "user-v1"
+          },
+          {
+            "service_id": "6f1c2a10-0000-4000-8000-0000000000a2",
+            "version": "order-v1"
+          }
+        ],
+        "coverage": "OBSERVED",
+        "file": "0001_drop_email.sql",
+        "object": "public.users.email",
+        "reasons": [
+          "destructive_change"
+        ],
+        "remediation": [
+          "Keep \"public\".\"users\".\"email\" available while moving its readers and writers.",
+          "If the data is still needed, add a replacement and validate the backfill.",
+          "Retire affected versions and confirm coverage after the rollback window.",
+          "Remove \"public\".\"users\".\"email\" in its own migration once the transition is verified."
+        ],
+        "rule_id": "schema.drop_column",
+        "severity": "HIGH",
+        "statement_index": 1,
+        "uncertain_versions": []
+      }
+    ],
+    "findings_total": 1,
+    "max_severity": "HIGH",
+    "rehearsal": "SKIPPED",
+    "report_format": "report-v1",
+    "report_id": "6f1c2a10-0000-4000-8000-000000001c01",
+    "verdict": "BLOCK",
+    "verdict_reasons": [
+      "high_or_critical_severity",
+      "rehearsal_skipped"
+    ]
+  },
+  "job": {
+    "attempt": 1,
+    "created_at": "2026-12-07T12:00:00Z",
+    "environment_id": "6f1c2a10-0000-4000-8000-000000000001",
+    "error_code": null,
+    "finished_at": "2026-12-07T12:00:09Z",
+    "job_id": "6f1c2a10-0000-4000-8000-000000001b01",
+    "phase": "report_ready",
+    "report_id": "6f1c2a10-0000-4000-8000-000000001c01",
+    "rerun_generation": 0,
+    "state": "COMPLETED",
+    "updated_at": "2026-12-07T12:00:09Z"
+  },
+  "migration_files": [
+    {
+      "path": "0001_drop_email.sql",
+      "sql": "-- PRIVATE ticket: alice@private.example asked to remove her address\nALTER TABLE public.users DROP COLUMN email;\n"
+    }
+  ],
+  "report": {
+    "coverage": "OBSERVED",
+    "coverage_reasons": [],
+    "created_at": "2026-12-07T12:00:00Z",
+    "findings": [
+      {
+        "affected_versions": [
+          {
+            "dependencies": [
+              {
+                "column_name": "email",
+                "count": 42,
+                "first_observed_at": "2026-12-07T06:00:00Z",
+                "kind": "column",
+                "last_observed_at": "2026-12-07T11:55:00Z",
+                "operation": "SELECT",
+                "reason": null,
+                "schema_name": "public",
+                "service_id": "6f1c2a10-0000-4000-8000-0000000000a1",
+                "snapshot_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+                "source": "observed",
+                "status": "current",
+                "table_name": "users",
+                "version": "user-v1"
+              }
+            ],
+            "service_id": "6f1c2a10-0000-4000-8000-0000000000a1",
+            "version": "user-v1"
+          },
+          {
+            "dependencies": [
+              {
+                "column_name": "email",
+                "count": 42,
+                "first_observed_at": "2026-12-07T06:00:00Z",
+                "kind": "column",
+                "last_observed_at": "2026-12-07T11:55:00Z",
+                "operation": "SELECT",
+                "reason": null,
+                "schema_name": "public",
+                "service_id": "6f1c2a10-0000-4000-8000-0000000000a2",
+                "snapshot_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+                "source": "observed",
+                "status": "current",
+                "table_name": "users",
+                "version": "order-v1"
+              }
+            ],
+            "service_id": "6f1c2a10-0000-4000-8000-0000000000a2",
+            "version": "order-v1"
+          }
+        ],
+        "coverage": {
+          "reasons": [],
+          "status": "OBSERVED"
+        },
+        "historical_evidence": [],
+        "object_key": {
+          "kind": "column",
+          "name": "email",
+          "schema": "public",
+          "table": "users"
+        },
+        "original_object": {
+          "kind": "column",
+          "name": "email",
+          "schema": "public",
+          "table": "users"
+        },
+        "reasons": [
+          "destructive_change"
+        ],
+        "remediation": [
+          "Keep \"public\".\"users\".\"email\" available while moving its readers and writers.",
+          "If the data is still needed, add a replacement and validate the backfill.",
+          "Retire affected versions and confirm coverage after the rollback window.",
+          "Remove \"public\".\"users\".\"email\" in its own migration once the transition is verified."
+        ],
+        "rule_id": "schema.drop_column",
+        "severity": "HIGH",
+        "source": {
+          "end_offset": 112,
+          "file_sequence": 1,
+          "path": "0001_drop_email.sql",
+          "start_offset": 69,
+          "statement_index": 1
+        },
+        "uncertain_evidence": []
+      }
+    ],
+    "job_id": "6f1c2a10-0000-4000-8000-000000001b01",
+    "max_severity": "HIGH",
+    "rehearsal": "SKIPPED",
+    "report_format": "report-v1",
+    "report_id": "6f1c2a10-0000-4000-8000-000000001c01",
+    "verdict": "BLOCK",
+    "verdict_reasons": [
+      "high_or_critical_severity",
+      "rehearsal_skipped"
+    ]
+  },
+  "report_format": "report-v1",
+  "scenario": "destructive"
+}

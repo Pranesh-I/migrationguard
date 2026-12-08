@@ -2052,6 +2052,12 @@
           "rehearsal": {
             "$ref": "#/components/schemas/RehearsalStatus"
           },
+          "report_format": {
+            "const": "report-v1",
+            "default": "report-v1",
+            "title": "Report Format",
+            "type": "string"
+          },
           "report_id": {
             "format": "uuid",
             "title": "Report Id",
@@ -2115,6 +2121,12 @@
           },
           "rehearsal": {
             "$ref": "#/components/schemas/RehearsalStatus"
+          },
+          "report_format": {
+            "const": "report-v1",
+            "default": "report-v1",
+            "title": "Report Format",
+            "type": "string"
           },
           "report_id": {
             "format": "uuid",

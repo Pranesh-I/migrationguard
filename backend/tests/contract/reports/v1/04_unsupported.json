@@ -1,0 +1,204 @@
+{
+  "description": "Unsupported change: a defaulted column, a data UPDATE and a function body. The analyzer stops modeling after the first unsupported statement and asks for review.",
+  "excerpt": {
+    "coverage": "UNKNOWN",
+    "coverage_reasons": [
+      "operation_scope_unknown"
+    ],
+    "findings": [
+      {
+        "affected_versions": [],
+        "coverage": "OBSERVED",
+        "file": "0004_backfill_plan.sql",
+        "object": "public.users.plan",
+        "reasons": [
+          "default_added"
+        ],
+        "remediation": [
+          "Verify the expression or default against fixture data and deployed writers."
+        ],
+        "rule_id": "schema.add_column_default",
+        "severity": "MEDIUM",
+        "statement_index": 1,
+        "uncertain_versions": []
+      },
+      {
+        "affected_versions": [],
+        "coverage": "UNKNOWN",
+        "file": "0004_backfill_plan.sql",
+        "object": null,
+        "reasons": [
+          "unmodeled_change",
+          "unsupported_statement"
+        ],
+        "remediation": [
+          "Inspect the source statement and verify its effects in a supported rehearsal."
+        ],
+        "rule_id": "schema.unsupported_operation",
+        "severity": "MEDIUM",
+        "statement_index": 2,
+        "uncertain_versions": []
+      },
+      {
+        "affected_versions": [],
+        "coverage": "UNKNOWN",
+        "file": "0004_backfill_plan.sql",
+        "object": null,
+        "reasons": [
+          "unmodeled_change",
+          "unsupported_create"
+        ],
+        "remediation": [
+          "Inspect the source statement and verify its effects in a supported rehearsal."
+        ],
+        "rule_id": "schema.unsupported_operation",
+        "severity": "MEDIUM",
+        "statement_index": 3,
+        "uncertain_versions": []
+      }
+    ],
+    "findings_total": 3,
+    "max_severity": "MEDIUM",
+    "rehearsal": "SKIPPED",
+    "report_format": "report-v1",
+    "report_id": "6f1c2a10-0000-4000-8000-000000004c01",
+    "verdict": "REVIEW",
+    "verdict_reasons": [
+      "medium_severity",
+      "rehearsal_skipped",
+      "unknown_coverage",
+      "unsupported_change"
+    ]
+  },
+  "job": {
+    "attempt": 1,
+    "created_at": "2026-12-07T12:00:00Z",
+    "environment_id": "6f1c2a10-0000-4000-8000-000000000001",
+    "error_code": null,
+    "finished_at": "2026-12-07T12:00:09Z",
+    "job_id": "6f1c2a10-0000-4000-8000-000000004b01",
+    "phase": "report_ready",
+    "report_id": "6f1c2a10-0000-4000-8000-000000004c01",
+    "rerun_generation": 0,
+    "state": "COMPLETED",
+    "updated_at": "2026-12-07T12:00:09Z"
+  },
+  "migration_files": [
+    {
+      "path": "0004_backfill_plan.sql",
+      "sql": "ALTER TABLE public.users ADD COLUMN plan text DEFAULT 'PRIVATE-default-plan';\nUPDATE public.users SET email = 'alice@private.example' WHERE id = 1;\nCREATE FUNCTION public.mask_email(value text) RETURNS text LANGUAGE sql\nAS $$ SELECT 'sk_live_PRIVATE' || value $$;\n"
+    }
+  ],
+  "report": {
+    "coverage": "UNKNOWN",
+    "coverage_reasons": [
+      "operation_scope_unknown"
+    ],
+    "created_at": "2026-12-07T12:00:00Z",
+    "findings": [
+      {
+        "affected_versions": [],
+        "coverage": {
+          "reasons": [],
+          "status": "OBSERVED"
+        },
+        "historical_evidence": [],
+        "object_key": {
+          "kind": "column",
+          "name": "plan",
+          "schema": "public",
+          "table": "users"
+        },
+        "original_object": null,
+        "reasons": [
+          "default_added"
+        ],
+        "remediation": [
+          "Verify the expression or default against fixture data and deployed writers."
+        ],
+        "rule_id": "schema.add_column_default",
+        "severity": "MEDIUM",
+        "source": {
+          "end_offset": 77,
+          "file_sequence": 1,
+          "path": "0004_backfill_plan.sql",
+          "start_offset": 0,
+          "statement_index": 1
+        },
+        "uncertain_evidence": []
+      },
+      {
+        "affected_versions": [],
+        "coverage": {
+          "reasons": [
+            "operation_scope_unknown"
+          ],
+          "status": "UNKNOWN"
+        },
+        "historical_evidence": [],
+        "object_key": null,
+        "original_object": null,
+        "reasons": [
+          "unmodeled_change",
+          "unsupported_statement"
+        ],
+        "remediation": [
+          "Inspect the source statement and verify its effects in a supported rehearsal."
+        ],
+        "rule_id": "schema.unsupported_operation",
+        "severity": "MEDIUM",
+        "source": {
+          "end_offset": 147,
+          "file_sequence": 1,
+          "path": "0004_backfill_plan.sql",
+          "start_offset": 78,
+          "statement_index": 2
+        },
+        "uncertain_evidence": []
+      },
+      {
+        "affected_versions": [],
+        "coverage": {
+          "reasons": [
+            "operation_scope_unknown"
+          ],
+          "status": "UNKNOWN"
+        },
+        "historical_evidence": [],
+        "object_key": null,
+        "original_object": null,
+        "reasons": [
+          "unmodeled_change",
+          "unsupported_create"
+        ],
+        "remediation": [
+          "Inspect the source statement and verify its effects in a supported rehearsal."
+        ],
+        "rule_id": "schema.unsupported_operation",
+        "severity": "MEDIUM",
+        "source": {
+          "end_offset": 263,
+          "file_sequence": 1,
+          "path": "0004_backfill_plan.sql",
+          "start_offset": 148,
+          "statement_index": 3
+        },
+        "uncertain_evidence": []
+      }
+    ],
+    "job_id": "6f1c2a10-0000-4000-8000-000000004b01",
+    "max_severity": "MEDIUM",
+    "rehearsal": "SKIPPED",
+    "report_format": "report-v1",
+    "report_id": "6f1c2a10-0000-4000-8000-000000004c01",
+    "verdict": "REVIEW",
+    "verdict_reasons": [
+      "medium_severity",
+      "rehearsal_skipped",
+      "unknown_coverage",
+      "unsupported_change"
+    ]
+  },
+  "report_format": "report-v1",
+  "scenario": "unsupported"
+}

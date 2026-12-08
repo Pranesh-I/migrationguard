@@ -1,6 +1,7 @@
 """Read published reports and their finding provenance."""
 
 import json
+from collections.abc import Iterable
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -49,6 +50,11 @@ def get_report(report_id: UUID, user: CurrentUser, db: DB) -> ReportDetail:
     findings = db.scalars(select(AnalysisFinding.details).where(
         AnalysisFinding.report_id == row.id,
     ).order_by(AnalysisFinding.position))
+    return report_detail(row, findings)
+
+
+def report_detail(row: object, findings: Iterable[dict]) -> ReportDetail:
+    """Build the public report from a stored report row and its ordered finding documents."""
     return ReportDetail.model_validate(
         ReportSummary.model_validate(row).model_dump(by_alias=False)
         | {"id": row.id, "findings": [_FINDING.validate_json(json.dumps(f)) for f in findings]},

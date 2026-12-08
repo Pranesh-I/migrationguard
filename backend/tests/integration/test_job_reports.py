@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from uuid import UUID
 
@@ -5,17 +6,42 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.analysis.report_contract import shareable_excerpt
 from app.db.models import AnalysisFinding, AnalysisJob, AnalysisReport, AuditEvent, OutboxEvent
 from app.db.session import Database
 from app.jobs import report
 from app.jobs.reconciler import reconcile_once
 from app.jobs.worker import process_job
+from tests.contract.reports.openapi_check import load_openapi, response_schema, schema_errors
+from tests.contract.reports.scenarios import FIXTURES
 from tests.integration.browser import browser_headers, use_session
 from tests.integration.test_analysis_submission import _baseline, _submit
 from tests.integration.test_migration_bundles import upload
 from tests.integration.test_snapshots import scope
 
 pytestmark = pytest.mark.integration
+
+
+def _structure(value):
+    """Key structure of a JSON document, ignoring values and list lengths."""
+    if isinstance(value, dict):
+        return {key: _structure(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_structure(value[0])] if value else []
+    return None
+
+
+def _assert_matches_frozen_contract(report, job):
+    spec = load_openapi()
+    report_schema = response_schema(spec, "/api/v1/reports/{report_id}")
+    assert schema_errors(report, report_schema, spec) == []
+    assert schema_errors(job, response_schema(spec, "/api/v1/jobs/{job_id}"), spec) == []
+    frozen = json.loads((FIXTURES / "01_destructive.json").read_text(encoding="utf-8"))
+    real_finding, frozen_finding = report["findings"][0], frozen["report"]["findings"][0]
+    assert report.keys() == frozen["report"].keys() and job.keys() == frozen["job"].keys()
+    assert _structure(real_finding).keys() == _structure(frozen_finding).keys()
+    assert _structure(real_finding["source"]) == _structure(frozen_finding["source"])
+    assert shareable_excerpt(report).keys() == frozen["excerpt"].keys()
 
 
 def _upload_job(client, owner):
@@ -60,6 +86,7 @@ def test_report_status_history_provenance_and_reruns(client, tenants, engine, pl
     assert result.status_code == 200, result.text
     output = result.json()
     assert output["job_id"] == str(job_id) and output["verdict"] == "BLOCK"
+    _assert_matches_frozen_contract(output, client.get(job_url).json())
     assert [f["severity"] for f in output["findings"]] == ["HIGH", "LOW"]
     assert [f["source"]["statement_index"] for f in output["findings"]] == [2, 1]
     assert {f["source"]["path"] for f in output["findings"]} == {"changes.sql"}

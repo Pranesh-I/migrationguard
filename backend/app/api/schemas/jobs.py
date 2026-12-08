@@ -25,6 +25,8 @@ class JobStatus(Output):
 
 
 class ReportSummary(Output):
+    # Clients branch on this. See docs/report-contract.md for the versioning rules.
+    report_format: Literal["report-v1"] = "report-v1"
     report_id: UUID = Field(validation_alias="id")
     job_id: UUID
     created_at: UtcTimestamp
