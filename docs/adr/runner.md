@@ -1,0 +1,43 @@
+# PostgreSQL rehearsal execution profile
+
+## Decision
+
+Use an explicit, versioned execution profile for reviewed synthetic fixtures. Static analysis can describe a wider set of SQL operations than the rehearsal profile admits. Task 052 defines eligibility and the protocol. The image, controller, lease endpoints, and guest execution are introduced by later rehearsal tasks.
+
+The `postgres16-v1` profile admits one or more semicolon-terminated statements using these forms for `public.users`:
+
+| DDL | Accepted form |
+| --- | --- |
+| Add nullable column | `ALTER TABLE public.users ADD COLUMN name type;` where type is `text`, `bigint`, `integer`, or `boolean` |
+| Rename column | `ALTER TABLE public.users RENAME COLUMN old_name TO new_name;` |
+| Drop column | `ALTER TABLE public.users DROP COLUMN name;` with optional explicit `RESTRICT` |
+
+Names use unquoted ASCII PostgreSQL identifiers of up to 63 characters. Keywords are case-insensitive. The allowlist checks each entire statement and verifies its parsed operation and ordinal against the projected baseline. This excludes comments, psql commands, quoted identifiers, expressions, guards, multiple actions per statement, transaction control, schema changes, and all other statement forms. Approved DDL may still be destructive. The report preserves an existing BLOCK verdict, while rejected rehearsal eligibility adds a REVIEW reason and skips guest execution.
+
+PostgreSQL documents the underlying column operations and the dependency behavior of `DROP COLUMN`. [PostgreSQL 16 ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
+
+## Pinned inputs
+
+- The sole v1 fixture recipe is `shopsphere-v1`. Its bootstrap file is `demo/shopsphere/baseline/010-schema-and-seed.sql`, pinned by the SHA-256 in the profile registry. Only the synthetic `public.users` table is eligible for migration operations. Staged dual-write, backfill, and reader-switch scripts retain their separate trusted-fixture test path.
+- The job's pinned baseline SHA-256 must match the canonical PostgreSQL 16 manifest. The controller must independently collect and compare the guest's baseline after bootstrap, before any submitted SQL is sent.
+- A runner administrator must configure an approved immutable image digest in trusted configuration. A lease supplies `sha256:<64 lowercase hex>` and must match that independent configuration. Tags and caller-supplied approvals are insufficient. The real digest is established when the image is built.
+- Keep the ordered filename, byte digest, and sequence for every submitted file. The controller verifies the original bytes and reruns eligibility before streaming them. The fixture bootstrap digest is separate from the database's approved recipe record and its metadata digest.
+
+## Execution limits
+
+| Limit | Value |
+| --- | --- |
+| Files and UTF-8 bundle size | 10 files and 512 KiB total |
+| Statements | 100 per bundle |
+| PostgreSQL statement and lock timeouts | 15 seconds and 2 seconds |
+| Guest wall-clock budget | 60 seconds |
+| Guest resources | 512 MiB memory, 256 MiB aggregate tmpfs, one CPU, at most 128 PIDs, one concurrent guest per runner |
+
+Use a fresh ephemeral filesystem with a bounded tmpfs. Only the dedicated runner VM's host controller may operate its rootless container runtime. The guest runs non-root with no network, published ports, host mounts, host socket, or platform credentials. Use a local Unix socket, fixed command arguments, and stdin for SQL. Bootstrap with a trusted local role, then execute the approved upload as a restricted role owning only the allowed fixture objects. Use a fixed `pg_catalog` search path for the migration session and run the whole bundle as one transaction.
+
+## Protocol v1
+
+1. The authenticated runner requests a lease from the platform. Bind the lease to its environment, job and sandbox run IDs, attempt fence, expiry, profile name, image digest, recipe key and bootstrap digest, baseline hash, and ordered file checksums. Keep credentials on the controller.
+2. The controller checks the lease, expiry, digests, profile version, and compiled limits before running the guest. A mismatch or unsupported statement skips execution and carries a stable reason code for review. The broker and controller both use the eligibility policy, and the controller compares the actual guest baseline after bootstrap.
+3. Return a result for the same lease and attempt. Include the rehearsal outcome, bounded duration, and, when relevant, file and statement ordinals, normalized SQLSTATE, invariant outcomes, and final structural hash or sanitized schema diff. A SQL or invariant failure yields FAILED. An infrastructure problem yields ERROR. Omit raw SQL, literals, database error text, credentials, and seed data.
+4. Fence receipt by the current lease and attempt. Accept an identical result replay and reject stale or conflicting results. Destroy the guest and ephemeral data on every path, with runner-host sweeping as a fallback. Rehearsal describes synthetic execution and invariant outcomes. Application compatibility continues to come from separate evidence.
