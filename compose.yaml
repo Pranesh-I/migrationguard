@@ -76,6 +76,23 @@ services:
     networks: [platform]
     logging: *logging
 
+  dispatcher:
+    profiles: [jobs]
+    build: *backend-build
+    init: true
+    command: ["python", "-m", "app.jobs.dispatch_service"]
+    environment:
+      DATABASE_URL: "postgresql+psycopg://migrationguard_runtime:${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
+      CELERY_BROKER_URL: "${CELERY_BROKER_URL:-redis://redis:6379/0}"
+    depends_on:
+      platform-db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: on-failure
+    networks: [platform]
+    logging: *logging
+
   platform-db:
     image: postgres:16-alpine
     environment:

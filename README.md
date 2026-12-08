@@ -11,6 +11,7 @@ python scripts/dev_env.py
 docker compose config --quiet
 docker compose up --build -d --wait
 docker compose run --rm migrate
+docker compose up -d --build dispatcher
 curl.exe -fsS http://localhost:8080/healthz
 curl.exe -fsS http://localhost:8080/readyz
 ```
@@ -22,13 +23,14 @@ On a development network that inspects HTTPS, point `MIGRATIONGUARD_BUILD_CA` to
 | Task | Command from the root |
 | --- | --- |
 | See running services | `docker compose ps` |
+| Operate or recover the analysis queue | [Queue runbook](docs/runbooks/queue.md) |
 | Inspect API and web logs | `docker compose logs --tail 100 api web` |
 | Apply platform migrations | `docker compose run --rm migrate` |
 | Run Python unit tests | `docker compose run --rm --build tests python -m pytest -p no:cacheprovider -m unit` |
 | Run Python integration tests | `docker compose run --rm --build tests python -m pytest -p no:cacheprovider -m integration` |
 | Start the separate local demo database | `docker compose --profile demo up -d --wait demo-db` |
 | Check the demo database | `docker compose exec demo-db pg_isready -U shopsphere -d shopsphere` |
-| Stop the local stack and demo services | `docker compose --profile demo down` |
+| Stop the local stack and demo services | `docker compose --profile demo --profile jobs down` |
 
 On its first boot with an empty volume, the demo database loads the [ShopSphere schema and synthetic data](demo/shopsphere/README.md). The Python integration suite creates and removes a disposable database with its own runtime and migration roles. The platform database volume remains available after `docker compose down`.
 
