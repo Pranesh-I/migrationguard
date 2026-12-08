@@ -58,6 +58,43 @@ A successful run prints a `BLOCK` report ID with User `user-v1` and Order `order
 
 `--origin` must match the stack's configured `APP_ORIGIN`. Use `--timeout` to change the 90-second job polling deadline. For a stalled job, use the [queue runbook](docs/runbooks/queue.md).
 
+## Analysis milestone: supported operations and coverage gaps
+
+The demo above covers the baseline, static analysis and durable jobs from start to finish. Rehearsal, the GitHub check and the dashboard come in later phases. [Report contract `report-v1`](docs/report-contract.md) describes the report format, and the [staged rename](demo/shopsphere/README.md#staged-rename-expand-and-contract) shows the safe alternative to a destructive change.
+
+### Supported operations
+
+The `postgresql-v1` rule catalog models PostgreSQL 16 plain SQL bundles, applied in file order on the selected baseline snapshot.
+
+| Statement | Result |
+| --- | --- |
+| `DROP TABLE`, `DROP COLUMN`, `RENAME TABLE`, `RENAME COLUMN` | HIGH. Lists active service versions with matching evidence. CRITICAL across several configured critical objects. |
+| `ADD COLUMN`, nullable, no default | LOW |
+| `ADD COLUMN` with a default, or `NOT NULL` | MEDIUM. HIGH for `NOT NULL` without a default when the fixture seed has rows. |
+| `ADD COLUMN` on a table read by `SELECT *` or positional `INSERT` | MEDIUM, naming the affected versions |
+| `CREATE TABLE` with plain columns | LOW |
+| `ALTER COLUMN TYPE`, `SET NOT NULL` | MEDIUM. HIGH once incompatibility is proven. |
+| `DROP NOT NULL`, `CREATE INDEX`, `DROP INDEX`, `ADD CONSTRAINT`, `DROP CONSTRAINT` | MEDIUM |
+
+Supported column types are `text`, `varchar`, `char`, `smallint`, `int`, `bigint`, `numeric`, `real`, `double precision`, `boolean`, `date`, `time`, `timestamp`, `timestamptz`, `uuid`, `bytea`, `json` and `jsonb`. `BEGIN` and `COMMIT` are allowed.
+
+Any other statement becomes a MEDIUM `schema.unsupported_operation` finding with a reason code. Because the analyzer stops modeling the schema after it, the report is REVIEW with `unsupported_change`. Examples:
+
+- views, functions and triggers;
+- data changes such as `UPDATE`, and `COPY`;
+- `CASCADE` and multi-object drops;
+- other column types, collations and expression defaults;
+- SQL the parser cannot read.
+
+### Coverage gaps
+
+- **No rehearsal yet.** The worker has no rehearsal runner until the Rehearsal phase (tasks 052–060), so every report shows `rehearsal: SKIPPED`. HIGH findings still BLOCK, but no report can PASS yet. Low-risk changes report REVIEW with `rehearsal_skipped`.
+- **Only instrumented reads are observed.** Evidence comes from the SQLAlchemy adapter and from declared dependencies. Other database clients, ad hoc scripts, batch jobs, and views, functions or triggers inside the database are not observed. Declare them with an expiry and provenance.
+- **Some queries cannot be attributed.** Queries the adapter cannot resolve are counted, not guessed. This includes ambiguous or unknown columns, unproven `search_path`, views and partitions, and oversized templates. Any such query makes coverage `UNKNOWN` with `unresolved_queries`. Dropped observations, missing or stale heartbeats, snapshot mismatches, missing inventory or baseline, and cutoff overlaps also make coverage `UNKNOWN`.
+- **A missing observation is evidence only with full coverage.** "Not observed" counts only when coverage is `OBSERVED`. With `UNKNOWN` coverage, a change that would otherwise be low risk is REVIEW.
+- **No `search_path` resolution.** Snapshots carry no verified `search_path`, so unqualified names in migrations are resolved conservatively. Schema-qualify objects in migration files.
+- **Out of scope for v1:** other database engines and SQL dialects, live database connections, source-code scanning, and database log ingestion.
+
 ## Repository layout
 
 | Directory | Purpose |
