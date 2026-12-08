@@ -44,6 +44,20 @@ pip-compile --generate-hashes --strip-extras --no-emit-index-url --no-emit-trust
 pip-compile --generate-hashes --strip-extras --no-emit-index-url --no-emit-trusted-host --extra=dev --constraint=requirements.lock --output-file=requirements-dev.lock pyproject.toml
 ```
 
+## API-first ShopSphere demo
+
+After starting the local stack and dispatcher above, run this from the repository root:
+
+```powershell
+python scripts/demo-api.py --origin http://localhost:8080
+```
+
+The script creates a fresh synthetic organization and imports a small ShopSphere snapshot. It registers User, Order, and Payment versions, ingests one metadata-only telemetry batch per service, and submits the staged email-drop migration. The worker analyzes the upload and the script polls the job until it can retrieve the report. The demo uses the API and worker services with no separate demo database or browser setup.
+
+A successful run prints a `BLOCK` report ID with User `user-v1` and Order `order-v1` as the two affected service versions. Payment observes the user ID column and is excluded from the finding. The script keeps credentials in process memory, revokes the temporary telemetry tokens, and signs out. Each run leaves synthetic inventory and its report in the local platform database for inspection.
+
+`--origin` must match the stack's configured `APP_ORIGIN`. Use `--timeout` to change the 90-second job polling deadline. For a stalled job, use the [queue runbook](docs/runbooks/queue.md).
+
 ## Repository layout
 
 | Directory | Purpose |
