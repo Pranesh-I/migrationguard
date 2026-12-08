@@ -1,0 +1,29 @@
+{
+  "description": "ShopSphere application versions across the staged users.email to users.email_address rename. Each query uses psycopg named parameters. v1 versions only know email. v2 versions only know email_address. Payment never reads either column.",
+  "versions": {
+    "user-v1": {
+      "service": "user",
+      "reads": {"column": "email", "sql": "SELECT u.email, u.display_name FROM public.users AS u WHERE u.id = %(id)s"},
+      "insert": "INSERT INTO public.users (email, display_name) VALUES (%(email)s, %(display_name)s) RETURNING id",
+      "update": "UPDATE public.users SET email = %(email)s WHERE id = %(id)s"
+    },
+    "user-v2": {
+      "service": "user",
+      "reads": {"column": "email_address", "sql": "SELECT u.email_address, u.display_name FROM public.users AS u WHERE u.id = %(id)s"},
+      "insert": "INSERT INTO public.users (email_address, display_name) VALUES (%(email)s, %(display_name)s) RETURNING id",
+      "update": "UPDATE public.users SET email_address = %(email)s WHERE id = %(id)s"
+    },
+    "order-v1": {
+      "service": "order",
+      "reads": {"column": "email", "sql": "SELECT o.order_number, u.email FROM public.orders AS o JOIN public.users AS u ON u.id = o.user_id WHERE u.id = %(id)s ORDER BY o.order_number LIMIT 1"}
+    },
+    "order-v2": {
+      "service": "order",
+      "reads": {"column": "email_address", "sql": "SELECT o.order_number, u.email_address FROM public.orders AS o JOIN public.users AS u ON u.id = o.user_id WHERE u.id = %(id)s ORDER BY o.order_number LIMIT 1"}
+    },
+    "payment-v1": {
+      "service": "payment",
+      "reads": {"column": "id", "sql": "SELECT p.payment_reference, u.id FROM public.payments AS p JOIN public.orders AS o ON o.id = p.order_id JOIN public.users AS u ON u.id = o.user_id WHERE u.id = %(id)s ORDER BY p.payment_reference LIMIT 1"}
+    }
+  }
+}

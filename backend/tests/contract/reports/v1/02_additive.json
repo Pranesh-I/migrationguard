@@ -1,0 +1,90 @@
+{
+  "description": "Low-risk control: a nullable column with no default on a table read by explicit columns, full coverage and a passed rehearsal gives PASS.",
+  "excerpt": {
+    "coverage": "OBSERVED",
+    "coverage_reasons": [],
+    "findings": [
+      {
+        "affected_versions": [],
+        "coverage": "OBSERVED",
+        "file": "0002_add_referral.sql",
+        "object": "public.users.referral_code",
+        "reasons": [],
+        "remediation": [],
+        "rule_id": "schema.add_nullable_column",
+        "severity": "LOW",
+        "statement_index": 1,
+        "uncertain_versions": []
+      }
+    ],
+    "findings_total": 1,
+    "max_severity": "LOW",
+    "rehearsal": "PASSED",
+    "report_format": "report-v1",
+    "report_id": "6f1c2a10-0000-4000-8000-000000002c01",
+    "verdict": "PASS",
+    "verdict_reasons": []
+  },
+  "job": {
+    "attempt": 1,
+    "created_at": "2026-12-07T12:00:00Z",
+    "environment_id": "6f1c2a10-0000-4000-8000-000000000001",
+    "error_code": null,
+    "finished_at": "2026-12-07T12:00:09Z",
+    "job_id": "6f1c2a10-0000-4000-8000-000000002b01",
+    "phase": "report_ready",
+    "report_id": "6f1c2a10-0000-4000-8000-000000002c01",
+    "rerun_generation": 0,
+    "state": "COMPLETED",
+    "updated_at": "2026-12-07T12:00:09Z"
+  },
+  "migration_files": [
+    {
+      "path": "0002_add_referral.sql",
+      "sql": "/* PRIVATE rollout key s3cr3t */\nALTER TABLE public.users ADD COLUMN referral_code text;\n"
+    }
+  ],
+  "report": {
+    "coverage": "OBSERVED",
+    "coverage_reasons": [],
+    "created_at": "2026-12-07T12:00:00Z",
+    "findings": [
+      {
+        "affected_versions": [],
+        "coverage": {
+          "reasons": [],
+          "status": "OBSERVED"
+        },
+        "historical_evidence": [],
+        "object_key": {
+          "kind": "column",
+          "name": "referral_code",
+          "schema": "public",
+          "table": "users"
+        },
+        "original_object": null,
+        "reasons": [],
+        "remediation": [],
+        "rule_id": "schema.add_nullable_column",
+        "severity": "LOW",
+        "source": {
+          "end_offset": 88,
+          "file_sequence": 1,
+          "path": "0002_add_referral.sql",
+          "start_offset": 33,
+          "statement_index": 1
+        },
+        "uncertain_evidence": []
+      }
+    ],
+    "job_id": "6f1c2a10-0000-4000-8000-000000002b01",
+    "max_severity": "LOW",
+    "rehearsal": "PASSED",
+    "report_format": "report-v1",
+    "report_id": "6f1c2a10-0000-4000-8000-000000002c01",
+    "verdict": "PASS",
+    "verdict_reasons": []
+  },
+  "report_format": "report-v1",
+  "scenario": "additive"
+}

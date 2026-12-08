@@ -1,0 +1,88 @@
+{
+  "description": "Staged rename of public.users.email to email_address, the safe alternative to migrations/02-rename-user-email.sql. Apply the steps in order on the ShopSphere baseline. Analyze each step against the schema left by the previous one. tests/integration/test_staged_rename.py enforces every expectation in this file.",
+  "steps": [
+    {
+      "step": 1,
+      "name": "expand",
+      "migration": "migrations/staged-rename/01-expand.sql",
+      "active_versions": ["user-v1", "order-v1", "payment-v1"],
+      "expected_analysis": {
+        "max_severity": "LOW",
+        "findings": [{"statement_index": 1, "rule_id": "schema.add_nullable_column", "severity": "LOW"}],
+        "verdict_with_passed_rehearsal": "PASS"
+      },
+      "exit_criteria": [
+        "Every v1 read and write still succeeds.",
+        "No consumer uses SELECT * or positional INSERT on public.users (no row-shape finding)."
+      ]
+    },
+    {
+      "step": 2,
+      "name": "dual-write and backfill",
+      "migration": "migrations/staged-rename/02-dual-write.sql",
+      "operations": ["Run fixtures/staged-rename/backfill-batch.sql repeatedly until it updates 0 rows."],
+      "active_versions": ["user-v1", "user-v2", "order-v1", "payment-v1"],
+      "expected_analysis": {
+        "max_severity": "MEDIUM",
+        "findings": [
+          {"statement_index": 1, "rule_id": "schema.unsupported_operation", "severity": "MEDIUM"},
+          {"statement_index": 2, "rule_id": "schema.unsupported_operation", "severity": "MEDIUM"}
+        ],
+        "verdict_with_passed_rehearsal": "REVIEW"
+      },
+      "exit_criteria": [
+        "user-v1 writes only email and user-v2 writes only email_address, and both columns match.",
+        "fixtures/staged-rename/invariants.sql reports 0 missing, 0 unsynchronized and 0 duplicate rows."
+      ]
+    },
+    {
+      "step": 3,
+      "name": "reader switch",
+      "migration": "migrations/staged-rename/03-reader-switch.sql",
+      "active_versions": ["user-v1", "user-v2", "order-v1", "order-v2", "payment-v1"],
+      "expected_analysis": {
+        "max_severity": "MEDIUM",
+        "findings": [
+          {"statement_index": 1, "rule_id": "schema.set_not_null", "severity": "MEDIUM"},
+          {"statement_index": 2, "rule_id": "schema.add_constraint", "severity": "MEDIUM"}
+        ],
+        "verdict_with_passed_rehearsal": "REVIEW"
+      },
+      "exit_criteria": [
+        "user-v2 and order-v2 are deployed and return the same email as user-v1 and order-v1 for every user.",
+        "Rollback window: v1 versions can still read and write because the trigger keeps both columns in sync.",
+        "Retire user-v1 and order-v1 in the deployment inventory, then collect fresh telemetry from the v2 versions."
+      ]
+    },
+    {
+      "step": 4,
+      "name": "contract",
+      "migration": "migrations/staged-rename/04-contract.sql",
+      "active_versions": ["user-v2", "order-v2", "payment-v1"],
+      "retired_versions": ["user-v1", "order-v1"],
+      "expected_analysis": {
+        "max_severity": "HIGH",
+        "findings": [
+          {"statement_index": 1, "rule_id": "schema.drop_column", "severity": "HIGH"},
+          {"statement_index": 2, "rule_id": "schema.unsupported_operation", "severity": "MEDIUM"},
+          {"statement_index": 3, "rule_id": "schema.unsupported_operation", "severity": "MEDIUM"}
+        ],
+        "verdict_with_passed_rehearsal": "BLOCK",
+        "drop_column_affected_versions": [],
+        "drop_column_historical_versions": ["user-v1", "order-v1"],
+        "premature_drop_affected_versions": ["user-v1", "order-v1"]
+      },
+      "removal_review": [
+        "Deployed versions: inventory lists no active version that reads or writes email. In the report, user-v1 and order-v1 appear only as historical evidence and the affected list is empty.",
+        "Query evidence: telemetry from user-v2 and order-v2 since the reader switch shows reads of email_address only, with OBSERVED coverage and current heartbeats.",
+        "Backfill: invariants.sql reported 0 missing, 0 unsynchronized and 0 duplicate rows after the last batch, and the trigger rejected diverging writes since then.",
+        "Rollback window: the agreed window after retiring the v1 versions has passed, so no redeploy of user-v1 or order-v1 is planned.",
+        "Rare paths: batch jobs, reports, admin scripts and declared dependencies have been reviewed for email. Unobserved readers are added as declared dependencies.",
+        "Decision: the HIGH drop_column finding still blocks automated merge. The owner records the exception in the organization's change-control process, citing this evidence."
+      ],
+      "exit_criteria": [
+        "user-v2, order-v2 and payment-v1 work. Any remaining v1 reader or writer fails, which is why the review is required."
+      ]
+    }
+  ]
+}

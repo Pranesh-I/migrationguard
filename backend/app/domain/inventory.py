@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.pagination import decode_cursor, encode_cursor
 from app.db.models import (
+    AnalysisJob,
+    AnalysisReport,
     Deployment,
     Environment,
     Membership,
@@ -23,7 +25,10 @@ from app.domain import audit
 from app.domain.policy import Permission, allows
 
 Resource = TypeVar("Resource", Project, Environment, Service)
-PageItem = TypeVar("PageItem", Project, Environment, Service, Deployment, SchemaSnapshot, Migration)
+PageItem = TypeVar(
+    "PageItem", Project, Environment, Service, Deployment, SchemaSnapshot, Migration,
+    AnalysisJob, AnalysisReport,
+)
 Child = TypeVar("Child", Environment, Service)
 _UNIQUE_KEYS = {
     "uq_projects_org_id_slug",

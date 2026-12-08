@@ -9,6 +9,7 @@ from fastapi.responses import Response
 from redis import Redis
 from starlette.exceptions import HTTPException
 
+from app.api.analyses import router as analyses_router
 from app.api.auth import router as auth_router
 from app.api.dependencies import router as dependencies_router
 from app.api.errors import (
@@ -20,8 +21,10 @@ from app.api.errors import (
 )
 from app.api.health import router
 from app.api.inventory import router as inventory_router
+from app.api.jobs import router as jobs_router
 from app.api.migrations import router as migrations_router
 from app.api.orgs import router as orgs_router
+from app.api.reports import router as reports_router
 from app.api.snapshots import router as snapshots_router
 from app.api.telemetry import router as telemetry_router
 from app.api.telemetry_tokens import router as telemetry_tokens_router
@@ -80,6 +83,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(telemetry_tokens_router, prefix="/api/v1")
     app.include_router(telemetry_router, prefix="/api/v1")
     app.include_router(dependencies_router, prefix="/api/v1")
+    app.include_router(analyses_router, prefix="/api/v1")
+    app.include_router(jobs_router, prefix="/api/v1")
+    app.include_router(reports_router, prefix="/api/v1")
     app.add_exception_handler(ApiError, api_error_response)
     app.add_exception_handler(HTTPException, http_error)
     app.add_exception_handler(RequestValidationError, validation_error)
