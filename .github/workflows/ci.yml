@@ -131,3 +131,7 @@ jobs:
           persist-credentials: false
       - run: docker build --target runtime -t migrationguard/backend:ci backend
       - run: docker build -f frontend/Dockerfile -t migrationguard/web:ci .
+      - name: Verify isolated PostgreSQL rehearsal guest
+        run: |
+          docker build --iidfile "$RUNNER_TEMP/rehearsal-guest.iid" tools/runner_controller/guest
+          python3 tools/runner_controller/guest/smoke.py "$(cat "$RUNNER_TEMP/rehearsal-guest.iid")"
