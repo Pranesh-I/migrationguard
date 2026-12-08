@@ -13,11 +13,19 @@ from app.jobs.celery_app import ANALYSIS_TASK, celery_app, worker_database
 from app.jobs.leases import (
     Lease,
     Phase,
+    checkpoint,
     claim_job,
-    defer_phase,
     finish_attempt,
-    heartbeat,
     retry_attempt,
+    stage_static_result,
+)
+from app.jobs.pipeline import (
+    InvalidAnalysisInputs,
+    RehearsalRunner,
+    evaluate_static,
+    load_inputs,
+    parse_inputs,
+    serialize_result,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,26 +50,41 @@ def _prepare(database: Database, lease: Lease) -> None:
             raise PermanentJobError("Unrecognized frozen evidence format")
 
 
-def process_job(database: Database, job_id: UUID) -> bool:
-    """Claim and validate the frozen input envelope, then checkpoint for parsing."""
+def process_job(
+    database: Database, job_id: UUID, *, runner: RehearsalRunner | None = None,
+) -> bool:
+    """Run bounded static analysis and save its result under the current fence."""
     with database.session() as db:
-        lease = claim_job(db, job_id, (Phase.PREPARE,))
+        lease = claim_job(db, job_id, (Phase.PREPARE, Phase.PARSE, Phase.EVIDENCE))
     if lease is None:
         return False
-    with database.session() as db:
-        if not heartbeat(db, lease):
-            return False
 
     try:
-        _prepare(database, lease)
+        if lease.phase == Phase.PREPARE:
+            _prepare(database, lease)
+            with database.session() as db:
+                advanced = checkpoint(db, lease, Phase.PARSE)
+            if advanced is None:
+                return False
+            lease = advanced
+        with database.session() as db:
+            inputs = load_inputs(db, job_id)
+        # The projection can be reproduced from pinned inputs after an evidence-phase retry.
+        projection = parse_inputs(inputs)
+        with database.session() as db:
+            advanced = checkpoint(db, lease, Phase.EVIDENCE)
+        if advanced is None:
+            return False
+        lease = advanced
+        result = evaluate_static(inputs, projection, runner)
     except (RetryableJobError, OperationalError, SoftTimeLimitExceeded):
         with database.session() as db:
             return retry_attempt(db, lease, error_code="temporary_worker_failure")
-    except PermanentJobError:
+    except (PermanentJobError, InvalidAnalysisInputs):
         with database.session() as db:
             return finish_attempt(db, lease, error_code="invalid_frozen_input")
     with database.session() as db:
-        return defer_phase(db, lease, Phase.PARSE)
+        return stage_static_result(db, lease, serialize_result(result))
 
 
 @celery_app.task(name=ANALYSIS_TASK)

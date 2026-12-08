@@ -37,6 +37,7 @@ def reconcile_once(
             select(AnalysisJob)
             .where(
                 AnalysisJob.state == "QUEUED", AnalysisJob.updated_at <= cutoff,
+                AnalysisJob.static_result.is_(None),
                 ~recent_or_pending,
             )
             .order_by(AnalysisJob.updated_at, AnalysisJob.id)

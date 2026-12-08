@@ -18,6 +18,8 @@ RETRY_DELAYS = (5, 15, 45)
 class Phase(StrEnum):
     PREPARE = "prepare"
     PARSE = "parse"
+    EVIDENCE = "evidence"
+    REPORT_READY = "report_ready"
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,14 +122,9 @@ def retry_attempt(db: Session, lease: Lease, *, error_code: str) -> bool:
     return True
 
 
-def defer_phase(db: Session, lease: Lease, phase: Phase) -> bool:
-    """Release ownership at a checkpoint and make the next phase available."""
-    if lease.attempt >= MAX_JOB_ATTEMPTS:
-        return finish_attempt(db, lease, error_code="attempts_exhausted")
-    if not _update_owned(
-        db, lease, state="QUEUED", phase=phase, error_code=None,
-        lease_expires_at=None, heartbeat_at=None,
-    ):
-        return False
-    enqueue_analysis(db, lease.job_id)
-    return True
+def stage_static_result(db: Session, lease: Lease, result: dict) -> bool:
+    """Save the interim result and release the lease for report finalization."""
+    return _update_owned(
+        db, lease, state="QUEUED", phase=Phase.REPORT_READY, static_result=result,
+        error_code=None, lease_expires_at=None, heartbeat_at=None,
+    )

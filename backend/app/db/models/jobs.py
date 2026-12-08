@@ -73,6 +73,7 @@ class AnalysisJob(CreatedAt, Base):
         UniqueConstraint(*_SCOPE, "idempotency_key", name="uq_analysis_jobs_scope_idempotency"),
         CheckConstraint("input_key ~ '^[0-9a-f]{64}$'", name="input_key"),
         CheckConstraint("attempt >= 0 AND rerun_generation >= 0", name="generations"),
+        CheckConstraint("jsonb_typeof(static_result) = 'object'", name="static_result_object"),
         CheckConstraint(
             "(state = 'QUEUED' AND finished_at IS NULL AND lease_expires_at IS NULL) OR "
             "(state = 'RUNNING' AND finished_at IS NULL AND lease_expires_at IS NOT NULL "
@@ -105,6 +106,7 @@ class AnalysisJob(CreatedAt, Base):
     evidence_snapshot_id: Mapped[UUID]
     requested_by: Mapped[UUID]
     input_key: Mapped[str] = mapped_column(String(64))
+    static_result: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(255))
     rerun_generation: Mapped[int] = mapped_column(server_default="0")
     state: Mapped[str] = mapped_column(String(12), server_default="QUEUED")

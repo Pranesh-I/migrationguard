@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 
 import pytest
 from sqlalchemy import delete, select, update
@@ -15,6 +16,7 @@ from app.db.models import (
     SandboxRun,
     SchemaSnapshot,
 )
+from app.jobs.submit import ENGINE_VERSION
 from tests.integration.test_inventory_models import add, reject
 from tests.integration.test_inventory_models import db as db
 from tests.integration.test_inventory_models import inventory as inventory
@@ -28,7 +30,7 @@ def _inputs(db, scope, actor):
     scope = {key: scope[key] for key in ("org_id", "project_id", "environment_id")}
     baseline = SchemaSnapshot(
         **scope, imported_by=actor, source="collector", target_key="fixture",
-        sha256="a" * 64, manifest={"schemas": []},
+        sha256="a" * 64, manifest={"schemas": [], "unsupported_features": []},
     )
     migration = Migration(
         **scope, submitted_by=actor, source="upload", sha256="b" * 64, file_count=1,
@@ -36,7 +38,7 @@ def _inputs(db, scope, actor):
     add(db, baseline, migration)
     add(db, MigrationFile(
         migration_id=migration.id, sequence=1, path="change.sql", sql_text="SELECT 1;",
-        sha256="c" * 64,
+        sha256=sha256(b"SELECT 1;").hexdigest(),
     ))
     return scope | {"migration_id": migration.id, "baseline_id": baseline.id}
 
@@ -44,8 +46,13 @@ def _inputs(db, scope, actor):
 def _evidence(inputs, **overrides):
     return AnalysisEvidenceSnapshot(**(inputs | {
         "cutoff_at": NOW, "sha256": "d" * 64, "rules_version": "postgresql-v1",
-        "engine_version": "v1",
-        "evidence": {"format_version": 1, "coverage": "OBSERVED", "versions": []},
+        "engine_version": ENGINE_VERSION,
+        "evidence": {
+            "format_version": 1, "baseline_snapshot_id": str(inputs["baseline_id"]),
+            "baseline_sha256": "a" * 64, "evidence_as_of": NOW.isoformat(),
+            "window_started_at": NOW.isoformat(), "items": [],
+            "coverage": {"status": "OBSERVED", "reasons": [], "versions": []},
+        },
     } | overrides))
 
 
@@ -78,7 +85,7 @@ def test_job_and_single_queued_event_survive_commit(db, queued_job):
     evidence = db.get(AnalysisEvidenceSnapshot, evidence_id)
     assert db.get(Migration, evidence.migration_id).id == evidence.migration_id
     assert db.get(SchemaSnapshot, evidence.baseline_id).id == evidence.baseline_id
-    assert evidence.cutoff_at == NOW and evidence.evidence["coverage"] == "OBSERVED"
+    assert evidence.cutoff_at == NOW and evidence.evidence["coverage"]["status"] == "OBSERVED"
 
     event = db.scalars(select(OutboxEvent).where(OutboxEvent.job_id == job_id)).one()
     assert (event.kind, event.sequence, event.sent_at) == ("ANALYSIS_QUEUED", 0, None)
@@ -102,7 +109,7 @@ def test_database_freezes_job_inputs_and_evidence(db, queued_job):
         with pytest.raises(DBAPIError, match=message) as exc, db.begin_nested():
             db.execute(statement)
         assert exc.value.orig.sqlstate == "42501"
-    assert job.rerun_generation == 0 and evidence.evidence["coverage"] == "OBSERVED"
+    assert job.rerun_generation == 0 and evidence.evidence["coverage"]["status"] == "OBSERVED"
 
 
 def test_analysis_inputs_cannot_mix_tenants_or_environments(db, inventory):

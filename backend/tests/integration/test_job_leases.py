@@ -16,6 +16,7 @@ from app.jobs.leases import (
     finish_attempt,
     heartbeat,
     retry_attempt,
+    stage_static_result,
 )
 from app.jobs.reconciler import reconcile_once
 from tests.conftest import disposable_platform_database
@@ -89,6 +90,7 @@ def test_expired_and_superseded_attempts_cannot_finish(job_id, database):
         second = claim_job(db, job_id, (Phase.PARSE,))
         assert second.attempt == 2 and second.phase == Phase.PARSE
         assert not finish_attempt(db, parse)
+        assert not stage_static_result(db, parse, {"stale": True})
         assert finish_attempt(db, second)
     with database.session() as db:
         assert not finish_attempt(db, second)
@@ -119,16 +121,13 @@ def test_failed_attempt_retries_same_phase_after_delay_and_stops_at_cap(job_id, 
         assert len(events) == MAX_JOB_ATTEMPTS
 
 
-def test_worker_validates_frozen_inputs_and_hands_off_parse(job_id, database):
+def test_worker_validates_frozen_inputs_and_stages_static_result(job_id, database):
     assert worker.process_job(database, job_id)
     assert not worker.process_job(database, job_id)
     with database.session() as db:
         job = db.get(AnalysisJob, job_id)
-        assert (job.state, job.phase, job.attempt) == ("QUEUED", "parse", 1)
-        event = db.scalar(select(OutboxEvent).where(
-            OutboxEvent.job_id == job_id, OutboxEvent.sequence == 1,
-        ))
-        assert event.kind == "ANALYSIS_QUEUED"
+        assert (job.state, job.phase, job.attempt) == ("QUEUED", "report_ready", 1)
+        assert job.static_result["decision"]["verdict"] == "REVIEW"
 
 
 @pytest.mark.parametrize(("failure", "state", "reason"), [
