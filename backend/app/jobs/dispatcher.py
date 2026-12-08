@@ -12,9 +12,8 @@ from sqlalchemy import func, or_, select, update
 
 from app.db.models import AnalysisJob, OutboxEvent
 from app.db.session import Database
-from app.jobs.celery_app import celery_app
+from app.jobs.celery_app import ANALYSIS_TASK, celery_app
 
-ANALYSIS_TASK = "migrationguard.jobs.run_analysis"
 ANALYSIS_EVENT_KINDS = ("ANALYSIS_QUEUED", "ANALYSIS_CONTINUATION")
 DISPATCH_LEASE = timedelta(seconds=30)
 DEFAULT_BATCH_SIZE = 32

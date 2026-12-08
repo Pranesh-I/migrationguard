@@ -7,8 +7,7 @@ from time import monotonic
 
 from app.core.settings import Settings, postgres_url
 from app.db.session import Database
-from app.jobs.celery_app import celery_app
-from app.jobs.dispatcher import ANALYSIS_TASK, dispatch_once
+from app.jobs.dispatcher import dispatch_once
 from app.jobs.reconciler import reconcile_once
 
 logger = logging.getLogger(__name__)
@@ -17,9 +16,6 @@ RECONCILE_INTERVAL_SECONDS = 30
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO)
-    if ANALYSIS_TASK not in celery_app.tasks:
-        logger.error("Register the analysis task before starting its dispatcher")
-        return 1
     settings = Settings()
     if settings.database_url is None or settings.celery_broker_url is None:
         logger.error("DATABASE_URL and CELERY_BROKER_URL are required for the dispatcher")

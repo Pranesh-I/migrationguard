@@ -5,14 +5,13 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
 
 from app.db.models import AnalysisJob, OutboxEvent
 from app.db.session import Database
 from app.jobs.dispatcher import ANALYSIS_EVENT_KINDS, DEFAULT_BATCH_SIZE
+from app.jobs.leases import MAX_JOB_ATTEMPTS, enqueue_analysis
 
 QUEUED_STALE_AFTER = timedelta(minutes=3)
-MAX_JOB_ATTEMPTS = 4
 
 logger = logging.getLogger(__name__)
 
@@ -22,14 +21,6 @@ class ReconcileCounts:
     republished: int = 0
     requeued: int = 0
     failed: int = 0
-
-
-def _enqueue(db: Session, job: AnalysisJob) -> None:
-    # Reconciliation holds the job row lock while allocating the next sequence.
-    sequence = db.scalar(select(func.coalesce(func.max(OutboxEvent.sequence), -1)).where(
-        OutboxEvent.job_id == job.id, OutboxEvent.kind == "ANALYSIS_QUEUED",
-    ))
-    db.add(OutboxEvent(job_id=job.id, kind="ANALYSIS_QUEUED", sequence=sequence + 1))
 
 
 def reconcile_once(
@@ -61,7 +52,7 @@ def reconcile_once(
         ).all()
 
         for job in stale:
-            _enqueue(db, job)
+            enqueue_analysis(db, job.id)
             job.updated_at = now
         requeued = failed = 0
         for job in expired:
@@ -76,7 +67,7 @@ def reconcile_once(
             else:
                 job.state = "QUEUED"
                 job.error_code = "lease_expired"
-                _enqueue(db, job)
+                enqueue_analysis(db, job.id)
                 requeued += 1
     counts = ReconcileCounts(len(stale), requeued, failed)
     if counts.republished or counts.requeued or counts.failed:

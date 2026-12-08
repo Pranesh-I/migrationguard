@@ -44,7 +44,8 @@ def _inputs(db, scope, actor):
 def _evidence(inputs, **overrides):
     return AnalysisEvidenceSnapshot(**(inputs | {
         "cutoff_at": NOW, "sha256": "d" * 64, "rules_version": "postgresql-v1",
-        "engine_version": "v1", "evidence": {"coverage": "OBSERVED", "versions": []},
+        "engine_version": "v1",
+        "evidence": {"format_version": 1, "coverage": "OBSERVED", "versions": []},
     } | overrides))
 
 

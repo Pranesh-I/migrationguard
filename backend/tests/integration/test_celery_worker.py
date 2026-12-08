@@ -9,7 +9,8 @@ from uuid import uuid4
 import pytest
 from redis import Redis
 
-from app.jobs.celery_app import BROKER_KEY_PREFIX, DATABASE_SMOKE_TASK, celery_app
+from app.db.models import AnalysisJob
+from app.jobs.celery_app import ANALYSIS_TASK, BROKER_KEY_PREFIX, DATABASE_SMOKE_TASK, celery_app
 from tests.integration.test_inventory_models import db as db
 from tests.integration.test_inventory_models import inventory as inventory
 from tests.integration.test_job_models import queued_job as queued_job
@@ -20,8 +21,7 @@ pytestmark = [
 ]
 
 
-def _wait_for_read(process, log, job_id):
-    expected = f"worker_database_smoke job_id={job_id} found=True"
+def _wait_for_read(process, log, expected):
     deadline = monotonic() + 25
     while monotonic() < deadline:
         output = log.read_text(encoding="utf-8")
@@ -33,8 +33,9 @@ def _wait_for_read(process, log, job_id):
     pytest.fail(f"Prefork worker did not read the queued job:\n{output}")
 
 
+@pytest.mark.parametrize("task_name", [DATABASE_SMOKE_TASK, ANALYSIS_TASK])
 def test_postfork_worker_reads_a_job_from_a_json_uuid_message(
-    db, queued_job, platform_database, tmp_path,
+    db, queued_job, platform_database, tmp_path, task_name,
 ):
     job, _ = queued_job
     job_id = str(job.id)
@@ -51,7 +52,7 @@ def test_postfork_worker_reads_a_job_from_a_json_uuid_message(
     with Redis.from_url(broker_url) as broker, log.open("w", encoding="utf-8") as output:
         try:
             with celery_app.connection_for_write(broker_url) as connection:
-                celery_app.send_task(DATABASE_SMOKE_TASK, args=[job_id], queue=queue,
+                celery_app.send_task(task_name, args=[job_id], queue=queue,
                                      connection=connection)
             messages = broker.lrange(message_list, 0, -1)
             assert len(messages) == 1
@@ -67,7 +68,10 @@ def test_postfork_worker_reads_a_job_from_a_json_uuid_message(
                 env=worker_env, stdout=output, stderr=subprocess.STDOUT,
             ) as worker:
                 try:
-                    _wait_for_read(worker, log, job_id)
+                    expected = (f"worker_database_smoke job_id={job_id} found=True"
+                                if task_name == DATABASE_SMOKE_TASK
+                                else f"analysis_segment_processed job_id={job_id}")
+                    _wait_for_read(worker, log, expected)
                 finally:
                     if worker.poll() is None:
                         worker.terminate()
@@ -77,5 +81,8 @@ def test_postfork_worker_reads_a_job_from_a_json_uuid_message(
                             worker.kill()
                             worker.wait(timeout=5)
             assert broker.llen(message_list) == 0
+            if task_name == ANALYSIS_TASK:
+                stored = db.get(AnalysisJob, job.id)
+                assert (stored.state, stored.phase, stored.attempt) == ("QUEUED", "parse", 1)
         finally:
             broker.delete(message_list, f"{BROKER_KEY_PREFIX}_kombu.binding.{queue}")

@@ -14,12 +14,14 @@ from app.db.session import Database, task_session
 
 ANALYSIS_QUEUE = "migrationguard.analysis"
 BROKER_KEY_PREFIX = "migrationguard:jobs:"
+ANALYSIS_TASK = "migrationguard.jobs.run_analysis"
 DATABASE_SMOKE_TASK = "migrationguard.jobs.database_smoke"
 VISIBILITY_TIMEOUT = 180
 
 # Celery reads CELERY_BROKER_URL in preference to this Compose-local default.
 celery_app = Celery("migrationguard", broker="redis://redis:6379/0")
 celery_app.conf.update(
+    imports=("app.jobs.worker",),
     task_default_queue=ANALYSIS_QUEUE,
     task_serializer="json",
     accept_content=["json"],
