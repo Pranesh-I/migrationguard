@@ -67,7 +67,6 @@ def _claim(database: Database) -> _Claim | None:
                 OutboxEvent.available_at <= now,
                 or_(OutboxEvent.lease_expires_at.is_(None), OutboxEvent.lease_expires_at <= now),
                 AnalysisJob.state.in_(("QUEUED", "RUNNING")),
-                AnalysisJob.static_result.is_(None),
             )
             .order_by(OutboxEvent.available_at, OutboxEvent.id)
             .limit(1)

@@ -122,9 +122,12 @@ def retry_attempt(db: Session, lease: Lease, *, error_code: str) -> bool:
     return True
 
 
-def stage_static_result(db: Session, lease: Lease, result: dict) -> bool:
-    """Save the interim result and release the lease for report finalization."""
-    return _update_owned(
-        db, lease, state="QUEUED", phase=Phase.REPORT_READY, static_result=result,
-        error_code=None, lease_expires_at=None, heartbeat_at=None,
-    )
+def stage_static_result(db: Session, lease: Lease, result: dict) -> Lease | None:
+    """Checkpoint the interim result while retaining the current attempt."""
+    now = func.clock_timestamp()
+    if not _update_owned(
+        db, lease, phase=Phase.REPORT_READY, static_result=result,
+        heartbeat_at=now, lease_expires_at=now + LEASE_DURATION,
+    ):
+        return None
+    return Lease(lease.job_id, lease.attempt, Phase.REPORT_READY)

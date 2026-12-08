@@ -39,6 +39,7 @@ class Action(StrEnum):
     TOKEN_REVOKED = "service_token.revoked"
     DEPENDENCY_DECLARED = "dependency.declared"
     ANALYSIS_SUBMITTED = "analysis.submitted"
+    ANALYSIS_RERUN = "analysis.rerun"
 
 
 class Target(StrEnum):
@@ -66,7 +67,7 @@ def _safe_details(details: dict[str, object]) -> dict[str, str | list[str]]:
         value = details.get(key)
         if isinstance(value, str) and value in Role:
             safe[key] = value
-    for key in ("snapshot_id", "previous_snapshot_id"):
+    for key in ("snapshot_id", "previous_snapshot_id", "previous_job_id"):
         value = details.get(key)
         if isinstance(value, UUID):
             safe[key] = str(value)

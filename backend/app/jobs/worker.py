@@ -9,6 +9,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.db.models import AnalysisEvidenceSnapshot, AnalysisJob
 from app.db.session import Database
+from app.jobs import report
 from app.jobs.celery_app import ANALYSIS_TASK, celery_app, worker_database
 from app.jobs.leases import (
     Lease,
@@ -53,38 +54,46 @@ def _prepare(database: Database, lease: Lease) -> None:
 def process_job(
     database: Database, job_id: UUID, *, runner: RehearsalRunner | None = None,
 ) -> bool:
-    """Run bounded static analysis and save its result under the current fence."""
+    """Run static analysis and finalize the report under the current fence."""
     with database.session() as db:
-        lease = claim_job(db, job_id, (Phase.PREPARE, Phase.PARSE, Phase.EVIDENCE))
+        lease = claim_job(
+            db, job_id, (Phase.PREPARE, Phase.PARSE, Phase.EVIDENCE, Phase.REPORT_READY),
+        )
     if lease is None:
         return False
 
     try:
-        if lease.phase == Phase.PREPARE:
-            _prepare(database, lease)
+        if lease.phase != Phase.REPORT_READY:
+            if lease.phase == Phase.PREPARE:
+                _prepare(database, lease)
+                with database.session() as db:
+                    advanced = checkpoint(db, lease, Phase.PARSE)
+                if advanced is None:
+                    return False
+                lease = advanced
             with database.session() as db:
-                advanced = checkpoint(db, lease, Phase.PARSE)
+                inputs = load_inputs(db, job_id)
+            # The projection can be reproduced from pinned inputs after an evidence-phase retry.
+            projection = parse_inputs(inputs)
+            with database.session() as db:
+                advanced = checkpoint(db, lease, Phase.EVIDENCE)
+            if advanced is None:
+                return False
+            lease = advanced
+            result = evaluate_static(inputs, projection, runner)
+            with database.session() as db:
+                advanced = stage_static_result(db, lease, serialize_result(result))
             if advanced is None:
                 return False
             lease = advanced
         with database.session() as db:
-            inputs = load_inputs(db, job_id)
-        # The projection can be reproduced from pinned inputs after an evidence-phase retry.
-        projection = parse_inputs(inputs)
-        with database.session() as db:
-            advanced = checkpoint(db, lease, Phase.EVIDENCE)
-        if advanced is None:
-            return False
-        lease = advanced
-        result = evaluate_static(inputs, projection, runner)
+            return report.finalize(db, lease)
     except (RetryableJobError, OperationalError, SoftTimeLimitExceeded):
         with database.session() as db:
             return retry_attempt(db, lease, error_code="temporary_worker_failure")
     except (PermanentJobError, InvalidAnalysisInputs):
         with database.session() as db:
             return finish_attempt(db, lease, error_code="invalid_frozen_input")
-    with database.session() as db:
-        return stage_static_result(db, lease, serialize_result(result))
 
 
 @celery_app.task(name=ANALYSIS_TASK)

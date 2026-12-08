@@ -137,3 +137,10 @@ def evaluate_static(
 
 def serialize_result(result: StaticResult) -> dict:
     return _RESULT.dump_python(result, mode="json")
+
+
+def deserialize_result(document: dict | None) -> StaticResult:
+    result = _RESULT.validate_json(json.dumps(document))
+    if result.format_version != 1:
+        raise InvalidAnalysisInputs("Unsupported static result format")
+    return result

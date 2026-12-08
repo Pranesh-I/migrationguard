@@ -126,7 +126,7 @@ def test_worker_validates_frozen_inputs_and_stages_static_result(job_id, databas
     assert not worker.process_job(database, job_id)
     with database.session() as db:
         job = db.get(AnalysisJob, job_id)
-        assert (job.state, job.phase, job.attempt) == ("QUEUED", "report_ready", 1)
+        assert (job.state, job.phase, job.attempt) == ("COMPLETED", "report_ready", 1)
         assert job.static_result["decision"]["verdict"] == "REVIEW"
 
 

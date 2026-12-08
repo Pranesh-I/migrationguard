@@ -83,6 +83,8 @@ def test_postfork_worker_reads_a_job_from_a_json_uuid_message(
             assert broker.llen(message_list) == 0
             if task_name == ANALYSIS_TASK:
                 stored = db.get(AnalysisJob, job.id)
-                assert (stored.state, stored.phase, stored.attempt) == ("QUEUED", "report_ready", 1)
+                assert (stored.state, stored.phase, stored.attempt) == (
+                    "COMPLETED", "report_ready", 1,
+                )
         finally:
             broker.delete(message_list, f"{BROKER_KEY_PREFIX}_kombu.binding.{queue}")

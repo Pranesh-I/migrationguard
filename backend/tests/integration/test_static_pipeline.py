@@ -19,7 +19,7 @@ pytestmark = pytest.mark.integration
     ("DROP COLUMN email", "BLOCK", False),
     ("ADD COLUMN note text", "REVIEW", True),
 ])
-def test_manual_upload_stages_a_report_candidate_from_pinned_inputs(
+def test_manual_upload_preserves_static_results_from_pinned_inputs(
     client, tenants, platform_database, engine, change, verdict, needs_rehearsal,
 ):
     owner, _ = tenants
@@ -56,7 +56,7 @@ def test_manual_upload_stages_a_report_candidate_from_pinned_inputs(
     with Session(engine) as db:
         job = db.get(AnalysisJob, job_id)
         assert (job.state, job.phase, job.attempt, job.lease_expires_at) == (
-            "QUEUED", "report_ready", 1, None,
+            "COMPLETED", "report_ready", 1, None,
         )
         result = job.static_result
         assert result["projection_complete"] and result["baseline_matches"]
