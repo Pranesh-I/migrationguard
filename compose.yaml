@@ -149,6 +149,7 @@ services:
       - ./tools/collector:/tools/collector:ro
       - ./demo/shopsphere/baseline:/demo/shopsphere/baseline:ro
       - ./demo/shopsphere/migrations:/demo/shopsphere/migrations:ro
+      - ./demo/shopsphere/fixtures:/demo/shopsphere/fixtures:ro
     depends_on:
       platform-db:
         condition: service_healthy

@@ -79,3 +79,32 @@ Start from the baseline for each file in `migrations/`. The files are separate t
 | `03-add-nullable-nickname.sql` | Adds a nullable `users.nickname` column without a default. |
 | `04-change-user-email-type.sql` | Converts `users.email` from text to binary data. Existing text consumers need to change. |
 | `05-create-user-directory-view.sql` | Creates a valid PostgreSQL view for testing MigrationGuard's unsupported DDL handling. |
+
+## Staged rename: expand and contract
+
+`02-rename-user-email.sql` renames `users.email` in one step, which breaks every running User and Order version. `migrations/staged-rename/` shows the safe path in four ordered steps. Each step builds on the schema the previous step left, so apply and analyze them in order.
+
+| Step | Migration | Active versions | MigrationGuard result | Before moving on |
+| --- | --- | --- | --- | --- |
+| 1. Expand | `01-expand.sql` adds nullable `email_address` | user-v1, order-v1, payment-v1 | LOW, PASS after rehearsal | v1 reads and writes are unchanged |
+| 2. Dual write and backfill | `02-dual-write.sql` adds a sync trigger | adds user-v2 | REVIEW: the trigger and function are not modeled | Run `fixtures/staged-rename/backfill-batch.sql` until it updates 0 rows. `invariants.sql` must report 0 missing, 0 unsynchronized and 0 duplicate rows. |
+| 3. Reader switch | `03-reader-switch.sql` makes `email_address` NOT NULL and UNIQUE | adds order-v2 | REVIEW: `set_not_null`, `add_constraint` | v1 and v2 return the same email for every user. Retire the v1 versions and collect fresh telemetry. |
+| 4. Contract | `04-contract.sql` drops `email` and the trigger | user-v2, order-v2, payment-v1 | BLOCK, HIGH `drop_column` | Removal review below |
+
+Before the contract step, old and new versions coexist. `user-v1` writes only `email`, `user-v2` writes only `email_address`, and the trigger keeps both columns identical, rejecting any write that would set them apart. The backfill copies at most 500 rows per run in a short transaction, so it can stop and resume safely. During the rollback window after the reader switch, a redeployed v1 version still works. [`fixtures/staged-rename/versions.json`](fixtures/staged-rename/versions.json) contains each version's queries.
+
+### Review evidence for removal
+
+MigrationGuard still blocks the final `DROP COLUMN`, because a destructive change never passes automatically. What changes is the evidence in the report. If the drop is analyzed too early, `user-v1` and `order-v1` are listed as affected. Once they are retired, they appear only as historical evidence, and the affected list is empty. The owner approves the exception through the organization's change-control process after checking:
+
+- **Deployed versions:** no active version reads or writes `email`.
+- **Query evidence:** the v2 versions report OBSERVED coverage and read only `email_address`.
+- **Backfill:** the invariants stayed at zero, and the trigger blocked diverging writes.
+- **Rollback window:** it has passed, and no v1 redeploy is planned.
+- **Rare paths:** batch jobs, reports and scripts are checked, and unobserved readers are declared as dependencies.
+
+[`fixtures/staged-rename/steps.json`](fixtures/staged-rename/steps.json) records each step's versions, expected findings, exit criteria and this checklist. `backend/tests/integration/test_staged_rename.py` walks all four steps on a disposable PostgreSQL database and enforces every expectation in it. To run it from the repository root:
+
+```powershell
+docker compose run --rm --build tests python -m pytest -p no:cacheprovider tests/integration/test_staged_rename.py
+```
