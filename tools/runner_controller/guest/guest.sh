@@ -38,12 +38,13 @@ HBA
     bootstrap|migrate)
         if [ "$1" = migrate ]; then
             role=rehearsal
+            export LC_ALL=C
             export PGOPTIONS='-c search_path=pg_catalog -c statement_timeout=15000 -c lock_timeout=2000'
         else
             role=postgres
         fi
         exec psql --no-psqlrc --no-password --host="$socket" --port=5432 \
-            --username="$role" --dbname=postgres --set=ON_ERROR_STOP=1 \
+            --username="$role" --dbname=postgres --set=ON_ERROR_STOP=1 --set=VERBOSITY=sqlstate \
             --quiet --no-align --tuples-only --single-transaction --file=-
         ;;
     *)

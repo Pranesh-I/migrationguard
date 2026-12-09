@@ -9,7 +9,7 @@ import pytest
 
 from app.analysis.executable import PROFILE, RECIPES
 from app.analysis.schema import canonicalize_manifest
-from app.api.schemas.internal_runner import MAX_LEASE_BYTES
+from app.api.schemas.internal_runner import MAX_LEASE_BYTES, RehearsalOutcome
 from tools.runner_controller import controller
 
 URL = "https://broker.example"
@@ -68,7 +68,7 @@ def test_polls_and_returns_fenced_result(monkeypatch):
         assert sha256(fixture).hexdigest() == lease["bootstrap_sha256"]
         assert parsed.files[0].sql_text == SQL
         assert deadline > controller.monotonic()
-        return 0
+        return RehearsalOutcome(status="PASSED")
 
     monkeypatch.setattr(controller, "run_guest", guest)
     with broker(lease, receipts) as client:
@@ -103,6 +103,7 @@ def test_invalid_bundle_never_starts_guest(monkeypatch, damage):
         assert controller.run_once(client, CONFIG)
     [receipt] = receipts
     assert receipt["result"]["status"] == "ERROR"
+    assert receipt["result"]["error_code"] == "invalid_lease"
 
 
 def test_rejects_out_of_scope_and_stale_leases(monkeypatch):

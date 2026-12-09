@@ -88,4 +88,12 @@ PYTHONPATH=backend:. python3 -m tools.runner_controller.controller
 
 The controller polls outward, verifies HTTPS certificates, and rejects redirects. It checks the environment, attempt, deadline, image, manifest, fixture checksum, and ordered SQL files before starting a guest. It starts one labeled guest at a time using the same resource limits as the guest verifier. It streams the checked-in ShopSphere seed into the guest, reads the live catalog through the Unix socket, and compares the canonical baseline hash. On a match it gives the restricted login ownership of the eligible table and streams the whole approved migration through stdin. The credential stays on the controller host.
 
-The controller posts a fenced status and duration after the guest exits. Task 056 adds detailed outcome capture, and task 057 adds crash recovery and TTL sweeping. [HTTPX SSL verification](https://www.python-httpx.org/advanced/ssl/) · [PostgreSQL 16 ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
+The controller posts a fenced result after removing the guest. Task 057 adds crash recovery and TTL sweeping. [HTTPX SSL verification](https://www.python-httpx.org/advanced/ssl/) · [PostgreSQL 16 ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
+
+## Rehearsal outcomes
+
+The controller writes each approved statement on its own psql input line, keeping a local map back to the original file sequence and statement index. PostgreSQL applies the bundle in one transaction with a 15-second statement limit, a 2-second lock limit, and the controller's wall-clock deadline. The guest returns SQLSTATE-only diagnostics. The controller sends the code and ordinals without SQL text or raw error output.
+
+After execution, the controller captures the structural hash and a schema diff from the live PostgreSQL catalog. The diff reports the total count and up to ten entries containing operation, object type, and safe identifiers. For a committed bundle it also checks that the observed columns match the projection, ShopSphere references are intact, and each fixture table retains its row count. The report carries boolean invariant outcomes without fixture row data.
+
+A successful run with passing invariants yields `PASSED`. A SQL error, lock timeout, statement timeout, or failed invariant yields `FAILED`. A baseline mismatch yields `ERROR` with the observed baseline hash before any migration executes. The broker persists the structured result under the lease's existing digest and replay rules. [PostgreSQL 16 psql](https://www.postgresql.org/docs/16/app-psql.html)

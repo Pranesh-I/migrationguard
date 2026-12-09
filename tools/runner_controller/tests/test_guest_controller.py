@@ -1,7 +1,9 @@
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from time import monotonic
+from hashlib import sha256
+from time import monotonic, sleep
 from uuid import uuid4
 
 import pytest
@@ -33,15 +35,25 @@ def baseline():
         guest.remove()
 
 
-@pytest.mark.parametrize("mismatch", [False, True])
-def test_controller_bootstraps_rehearses_and_removes_real_guest(monkeypatch, baseline, mismatch):
+@pytest.mark.parametrize("case", ["pass", "drop", "baseline_mismatch", "sql_error", "lock_timeout"])
+def test_controller_bootstraps_rehearses_and_removes_real_guest(monkeypatch, baseline, case):
     config = controller.Config(CONFIG.origin, CONFIG.token, CONFIG.environment_id, IMAGE)
     pinned = deepcopy(baseline)
-    if mismatch:
+    if case == "baseline_mismatch":
         pinned["schemas"][0]["tables"] = [
             table for table in pinned["schemas"][0]["tables"] if table["name"] != "orders"
         ]
-    lease = lease_payload(pinned, config=config)
+    if case == "drop":
+        drop_email = "ALTER TABLE public.users DROP COLUMN email;"
+        lease = lease_payload(pinned, config=config, sql=drop_email)
+    else:
+        lease = lease_payload(pinned, config=config)
+    if case == "sql_error":
+        sql = "ALTER TABLE public.users\nDROP COLUMN id RESTRICT;"
+        lease["files"].append({
+            "sequence": 2, "path": "02-drop.sql", "sql_text": sql,
+            "sha256": sha256(sql.encode()).hexdigest(),
+        })
     receipts = []
     original = Guest.sql
     migrations = []
@@ -51,6 +63,11 @@ def test_controller_bootstraps_rehearses_and_removes_real_guest(monkeypatch, bas
         if mode != "migrate":
             return original(guest, mode, data)
         migrations.append(guest.name)
+        if case == "lock_timeout":
+            return _migrate_with_held_lock(guest, original, data)
+        if case != "pass":
+            return original(guest, mode, data)
+
         verify_isolation(guest.name)
         [inspected] = json.loads(docker("inspect", guest.name).stdout)
         labels = inspected["Config"]["Labels"]
@@ -77,7 +94,65 @@ def test_controller_bootstraps_rehearses_and_removes_real_guest(monkeypatch, bas
     with broker(lease, receipts, config=config) as client:
         assert controller.run_once(client, config)
     [receipt] = receipts
-    assert receipt["result"]["status"] == ("ERROR" if mismatch else "PASSED")
-    assert len(migrations) == (0 if mismatch else 1)
+    result = receipt["result"]
+    assert 0 <= result["duration_ms"] <= 60000
+    assert len(migrations) == (0 if case == "baseline_mismatch" else 1)
     running = docker("ps", "-aq", "--filter", f"label=com.migrationguard.lease={lease['lease_id']}")
     assert not running.stdout.strip()
+
+    if case == "baseline_mismatch":
+        assert result["status"] == "ERROR" and result["error_code"] == "baseline_mismatch"
+        assert result["baseline_schema_sha256"] != lease["baseline_sha256"]
+        assert "final_schema_sha256" not in result and "schema_diff" not in result
+        return
+
+    assert result.get("baseline_schema_sha256") == lease["baseline_sha256"], result
+    if case in {"sql_error", "lock_timeout"}:
+        expected = ("2BP01", 2) if case == "sql_error" else ("55P03", 1)
+        assert result["status"] == "FAILED" and result["error_code"] == case
+        assert (result["sqlstate"], result["file_sequence"]) == expected
+        assert result["statement_index"] == 1
+        assert result["final_schema_sha256"] == lease["baseline_sha256"]
+        assert result["schema_diff"] == {"total_changes": 0, "changes": []}
+        assert "DROP COLUMN" not in json.dumps(result) and "psql:" not in json.dumps(result)
+        return
+
+    assert result["status"] == "PASSED" and "error_code" not in result
+    assert result["invariants"] == {
+        "schema_matches": True, "fixture_integrity": True, "row_count_preserved": True,
+    }
+    assert result["final_schema_sha256"] != lease["baseline_sha256"]
+    change = ("note", "added") if case == "pass" else ("email", "removed")
+    assert any(
+        (item["name"], item["operation"]) == change and item["object_type"] == "column"
+        for item in result["schema_diff"]["changes"]
+    )
+
+
+def _migrate_with_held_lock(guest, sql, bundle):
+    lock = b"LOCK TABLE public.users IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(15);"
+    blocker = b"""
+        SELECT pid FROM pg_locks WHERE relation = 'public.users'::regclass
+          AND mode = 'AccessExclusiveLock' AND granted AND pid <> pg_backend_pid()
+    """
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        waiting = executor.submit(sql, guest, "bootstrap", lock)
+        deadline = monotonic() + 5
+        while monotonic() < deadline:
+            detected = sql(guest, "bootstrap", blocker + b";")
+            assert detected.returncode == 0, detected.stderr
+            if detected.stdout.strip():
+                break
+            sleep(0.1)
+        else:
+            pytest.fail("Test session did not acquire the target lock")
+        try:
+            started = monotonic()
+            result = sql(guest, "migrate", bundle)
+            assert monotonic() - started >= 2
+            return result
+        finally:
+            released = sql(guest, "bootstrap", b"SELECT pg_cancel_backend(pid) FROM (" +
+                           blocker + b") AS holder;")
+            assert released.returncode == 0
+            waiting.result()

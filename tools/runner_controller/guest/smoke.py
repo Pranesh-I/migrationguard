@@ -94,7 +94,7 @@ def verify_database(guest):
     """).stdout.strip()
     assert present == "text"
     denied = sql("migrate", "CREATE ROLE unexpected;", check=False)
-    assert denied.returncode == 3 and "permission denied" in denied.stderr
+    assert denied.returncode == 3 and denied.stderr.strip().endswith("ERROR:  42501")
 
 
 def main():

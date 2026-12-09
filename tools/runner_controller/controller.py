@@ -15,9 +15,15 @@ import httpx
 from pydantic import ValidationError
 
 from app.analysis.executable import PROFILE, RECIPES, assess_execution
-from app.api.schemas.internal_runner import MAX_LEASE_BYTES, ResultSubmission, SandboxLease
+from app.api.schemas.internal_runner import (
+    MAX_LEASE_BYTES,
+    RehearsalOutcome,
+    ResultSubmission,
+    SandboxLease,
+    SandboxResult,
+)
 from infra.deploy.rehearsal_guest import IMAGE_REFERENCE
-from tools.runner_controller.runtime import CleanupError, GuestError, run_guest
+from tools.runner_controller.runtime import CleanupError, GuestDeadline, GuestError, run_guest
 
 _ROUTE = "/api/v1/internal/runner/leases"
 _ROOT = Path(__file__).resolve().parents[2]
@@ -124,20 +130,24 @@ def run_once(client: httpx.Client, config: Config) -> bool:
         if budget <= 0:
             raise InvalidLease("Insufficient time to start the guest")
         fixture = _fixture(lease, config)
-        exit_code = run_guest(lease, config.image, fixture, started + budget)
-        status = "PASSED" if exit_code == 0 else "FAILED"
+        outcome = run_guest(lease, config.image, fixture, started + budget)
     except CleanupError:
         raise
-    except (GuestError, ValueError, KeyError, OSError, subprocess.TimeoutExpired, InvalidLease):
-        status = "ERROR"
+    except InvalidLease:
+        outcome = RehearsalOutcome(status="ERROR", error_code="invalid_lease")
+    except (GuestDeadline, subprocess.TimeoutExpired):
+        outcome = RehearsalOutcome(status="ERROR", error_code="wall_timeout")
+    except (GuestError, ValueError, KeyError, OSError):
+        outcome = RehearsalOutcome(status="ERROR", error_code="guest_error")
 
     result = ResultSubmission(
         job_id=lease.job_id, attempt=lease.attempt, lease_id=lease.lease_id,
-        result={
-            "status": status,
-            "duration_ms": min(int((monotonic() - started) * 1000),
-                               PROFILE.wall_timeout_seconds * 1000),
-        },
+        result=SandboxResult(
+            **outcome.model_dump(),
+            duration_ms=min(
+                int((monotonic() - started) * 1000), PROFILE.wall_timeout_seconds * 1000,
+            ),
+        ),
     )
     with client.stream(
         "POST", f"{_ROUTE}/{lease.sandbox_run_id}/result",

@@ -151,6 +151,14 @@ def test_cross_environment_claims_and_result_receipt_are_fenced(
     }]
     url = result_url(run_id)
     body = result_body(lease)
+    body["result"].update({
+        "baseline_schema_sha256": lease["baseline_sha256"],
+        "invariants": {"schema_matches": True, "row_count_preserved": True},
+        "schema_diff": {"total_changes": 1, "changes": [{
+            "schema_name": "public", "table": "users", "name": "nickname",
+            "object_type": "column", "operation": "added",
+        }]},
+    })
     before = database_state()
     for token in (*foreign, another_runner):
         assert client.post(url, json=body, headers=bearer(token)).status_code == 404
@@ -170,6 +178,7 @@ def test_cross_environment_claims_and_result_receipt_are_fenced(
         row = db.get(SandboxRun, run_id)
         job = db.get(AnalysisJob, row.job_id)
         assert row.status == "PASSED" and row.result_sha256 == first.json()["result_sha256"]
+        assert row.result == body["result"]
         assert datetime.fromisoformat(lease["expires_at"]) <= job.lease_expires_at
     after = database_state()
     assert {name for name in after if after[name] != before[name]} == {"sandbox_runs"}
