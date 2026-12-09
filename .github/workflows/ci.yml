@@ -131,7 +131,15 @@ jobs:
           persist-credentials: false
       - run: docker build --target runtime -t migrationguard/backend:ci backend
       - run: docker build -f frontend/Dockerfile -t migrationguard/web:ci .
-      - name: Verify isolated PostgreSQL rehearsal guest
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.lock
+      - run: python -m pip install --require-hashes -r backend/requirements-dev.lock
+      - name: Verify isolated PostgreSQL rehearsal guest and controller
         run: |
           docker build --iidfile "$RUNNER_TEMP/rehearsal-guest.iid" tools/runner_controller/guest
           python3 tools/runner_controller/guest/smoke.py "$(cat "$RUNNER_TEMP/rehearsal-guest.iid")"
+          TEST_REHEARSAL_IMAGE="$(cat "$RUNNER_TEMP/rehearsal-guest.iid")" PYTHONPATH=backend:. \
+            python -m pytest -q tools/runner_controller/tests

@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use an explicit, versioned execution profile for reviewed synthetic fixtures. Static analysis can describe a wider set of SQL operations than the rehearsal profile admits. Task 052 defines eligibility and the protocol. Task 053 provides the guest image and launcher. The controller and lease endpoints are introduced by later rehearsal tasks.
+Use an explicit, versioned execution profile for reviewed synthetic fixtures. Static analysis can describe a wider set of SQL operations than the rehearsal profile admits. Task 052 defines eligibility and the protocol. Task 053 provides the guest image and launcher. Task 054 provides the lease endpoints, and task 055 provides the controller.
 
 The `postgres16-v1` profile admits one or more semicolon-terminated statements using these forms for `public.users`:
 
@@ -69,3 +69,23 @@ Set the platform API's `RUNNER_IMAGE_DIGEST` to the trusted guest manifest diges
 The database clock bounds a runner lease to 75 seconds or the parent job's earlier deadline. The broker grants one active lease per runner credential and assigns a sandbox once per job attempt. Stale fences and conflicting results return 409. A repeated result for the same fence returns the stored receipt digest without updating the sandbox or report. Foreign environments and runner credentials cannot post to that sandbox.
 
 Task 054 adds the broker for queued sandbox records and persists receipts. A later task connects sandbox creation and result consumption to the worker's report flow.
+
+## Running the controller
+
+From the repository root on the dedicated runner host, install the locked Python dependencies and configure the environment below. Pre-pull the approved guest reference into the host's rootless Docker runtime.
+
+| Setting | Value |
+| --- | --- |
+| `RUNNER_BROKER_ORIGIN` | The platform's HTTPS origin |
+| `RUNNER_ENVIRONMENT_ID` | The environment UUID that owns the credential |
+| `RUNNER_TOKEN` | The scoped credential, supplied by the host's secret configuration |
+| `RUNNER_GUEST_IMAGE` | The pre-pulled guest repository reference with its immutable `@sha256:...` digest |
+
+```sh
+python3 -m pip install --require-hashes -r backend/requirements.lock
+PYTHONPATH=backend:. python3 -m tools.runner_controller.controller
+```
+
+The controller polls outward, verifies HTTPS certificates, and rejects redirects. It checks the environment, attempt, deadline, image, manifest, fixture checksum, and ordered SQL files before starting a guest. It starts one labeled guest at a time using the same resource limits as the guest verifier. It streams the checked-in ShopSphere seed into the guest, reads the live catalog through the Unix socket, and compares the canonical baseline hash. On a match it gives the restricted login ownership of the eligible table and streams the whole approved migration through stdin. The credential stays on the controller host.
+
+The controller posts a fenced status and duration after the guest exits. Task 056 adds detailed outcome capture, and task 057 adds crash recovery and TTL sweeping. [HTTPX SSL verification](https://www.python-httpx.org/advanced/ssl/) · [PostgreSQL 16 ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
