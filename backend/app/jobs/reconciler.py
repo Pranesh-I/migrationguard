@@ -6,10 +6,10 @@ from datetime import timedelta
 
 from sqlalchemy import func, or_, select
 
-from app.db.models import AnalysisJob, OutboxEvent
+from app.db.models import AnalysisJob, OutboxEvent, SandboxRun
 from app.db.session import Database
 from app.jobs.dispatcher import ANALYSIS_EVENT_KINDS, DEFAULT_BATCH_SIZE
-from app.jobs.leases import MAX_JOB_ATTEMPTS, enqueue_analysis
+from app.jobs.leases import MAX_JOB_ATTEMPTS, RETRY_DELAYS, Phase, enqueue_analysis
 
 QUEUED_STALE_AFTER = timedelta(minutes=3)
 
@@ -56,6 +56,15 @@ def reconcile_once(
             job.updated_at = now
         requeued = failed = 0
         for job in expired:
+            rehearsal = job.phase == Phase.REHEARSAL
+            if rehearsal:
+                run = db.scalar(select(SandboxRun).where(
+                    SandboxRun.job_id == job.id, SandboxRun.attempt == job.attempt,
+                    SandboxRun.status.in_(("QUEUED", "RUNNING")),
+                ).with_for_update())
+                if run is not None:
+                    run.status, run.finished_at = "ERROR", now
+                    run.result = {"error_code": "sandbox_lease_expired"}
             job.lease_expires_at = None
             job.heartbeat_at = None
             job.updated_at = now
@@ -67,7 +76,11 @@ def reconcile_once(
             else:
                 job.state = "QUEUED"
                 job.error_code = "lease_expired"
-                enqueue_analysis(db, job.id)
+                delay = timedelta()
+                if rehearsal:
+                    job.phase = Phase.EVIDENCE
+                    delay = timedelta(seconds=RETRY_DELAYS[job.attempt - 1])
+                enqueue_analysis(db, job.id, delay)
                 requeued += 1
     counts = ReconcileCounts(len(stale), requeued, failed)
     if counts.republished or counts.requeued or counts.failed:

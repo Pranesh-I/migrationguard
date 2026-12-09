@@ -15,6 +15,7 @@ from tests.integration.browser import browser_headers, use_session
 from tests.integration.tenants import ENVIRONMENT
 from tests.integration.test_analysis_submission import _baseline, _submit
 from tests.integration.test_migration_bundles import upload
+from tests.integration.test_snapshots import post, scope
 
 pytestmark = pytest.mark.integration
 
@@ -44,9 +45,15 @@ def bearer(credential):
     return {"Authorization": f"Bearer {credential['token']}"}
 
 
-def queue(client, tenant, engine, platform_database, *, sql=SQL, fixture="shopsphere-v1"):
+def submit_with_fixture(
+    client, tenant, platform_database, *, sql=SQL, fixture="shopsphere-v1", baseline_document=None,
+):
     use_session(client, tenant.admin["token"])
-    baseline = _baseline(client, tenant)
+    if baseline_document is None:
+        baseline = _baseline(client, tenant)
+    else:
+        baseline = post(client, scope(tenant) + "/snapshots", baseline_document, 201).json()
+        post(client, scope(tenant) + "/baseline", {"snapshot_id": baseline["id"]}, 200)
     recipe_id = uuid4()
     owner_engine = create_engine(platform_database.migration, hide_parameters=True)
     try:
@@ -62,7 +69,13 @@ def queue(client, tenant, engine, platform_database, *, sql=SQL, fixture="shopsp
                        recipe_id=str(recipe_id))
     submitted = _submit(client, migration)
     assert submitted.status_code == 202, submitted.text
-    job_id = UUID(submitted.json()["job_id"])
+    return UUID(submitted.json()["job_id"]), baseline
+
+
+def queue(client, tenant, engine, platform_database, *, sql=SQL, fixture="shopsphere-v1"):
+    job_id, baseline = submit_with_fixture(
+        client, tenant, platform_database, sql=sql, fixture=fixture,
+    )
     with Session(engine) as db, db.begin():
         attempt = claim_job(db, job_id, (Phase.PREPARE,)).attempt
         run = SandboxRun(id=uuid4(), job_id=job_id, attempt=attempt)

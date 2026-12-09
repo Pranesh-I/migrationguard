@@ -6,21 +6,32 @@ from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from pydantic import ValidationError
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.analysis.executable import PROFILE, RECIPES, assess_execution
+from app.analysis.executable import PROFILE, RECIPES, Eligibility, assess_execution
 from app.api.schemas.internal_runner import (
     MAX_LEASE_BYTES,
     LeaseFile,
     ResultSubmission,
     SandboxLease,
+    SandboxResult,
 )
 from app.core.errors import ApiError
 from app.core.security import valid_token
-from app.db.models import AnalysisJob, Environment, Project, RunnerCredential, SandboxRun
+from app.db.models import (
+    AnalysisEvidenceSnapshot,
+    AnalysisJob,
+    Environment,
+    OutboxEvent,
+    Project,
+    RunnerCredential,
+    SandboxRun,
+)
 from app.domain import inventory
-from app.jobs.pipeline import InvalidAnalysisInputs, load_inputs
+from app.jobs.leases import Phase
+from app.jobs.pipeline import FrozenInputs, InvalidAnalysisInputs, load_inputs
 
 TOKEN_PREFIX = "mg_runner_"
 LEASE_TTL = timedelta(seconds=PROFILE.wall_timeout_seconds + 15)
@@ -76,6 +87,20 @@ def _scope(credential: RunnerCredential):
     )
 
 
+def assess_inputs(inputs: FrozenInputs, image_digest: str) -> Eligibility:
+    if not inputs.baseline_matches:
+        return Eligibility("REVIEW", "baseline_mismatch")
+    fixture_key = inputs.fixture.recipe_key if inputs.fixture else ""
+    recipe = RECIPES.get(fixture_key)
+    if recipe is None:
+        return Eligibility("REVIEW", "unapproved_fixture")
+    return assess_execution(
+        inputs.files, inputs.baseline, profile_name=PROFILE.name, fixture_key=fixture_key,
+        bootstrap_sha256=recipe.bootstrap_sha256, baseline_sha256=inputs.evidence.baseline_sha256,
+        image_digest=image_digest, approved_image_digest=image_digest,
+    )
+
+
 def _prepare_lease(
     db: Session, job: AnalysisJob, run: SandboxRun, image_digest: str,
 ) -> SandboxLease | str:
@@ -83,17 +108,11 @@ def _prepare_lease(
         inputs = load_inputs(db, job.id)
     except InvalidAnalysisInputs:
         return "invalid_frozen_input"
-    fixture_key = inputs.fixture.recipe_key if inputs.fixture else ""
-    recipe = RECIPES.get(fixture_key)
-    if recipe is None:
-        return "unapproved_fixture"
-    decision = assess_execution(
-        inputs.files, inputs.baseline, profile_name=PROFILE.name, fixture_key=fixture_key,
-        bootstrap_sha256=recipe.bootstrap_sha256, baseline_sha256=inputs.evidence.baseline_sha256,
-        image_digest=image_digest, approved_image_digest=image_digest,
-    )
-    if decision.decision != "ELIGIBLE":
+    decision = assess_inputs(inputs, image_digest)
+    if decision.decision != "ELIGIBLE" or inputs.fixture is None:
         return decision.reason or "unsupported_execution_ast"
+    fixture_key = inputs.fixture.recipe_key
+    recipe = RECIPES[fixture_key]
     now = db.scalar(select(func.clock_timestamp()))
     return SandboxLease(
         sandbox_run_id=run.id, job_id=job.id, environment_id=job.environment_id,
@@ -118,6 +137,10 @@ def claim(db: Session, credential: RunnerCredential, image_digest: str) -> bytes
         .where(
             *_scope(credential), SandboxRun.status == "QUEUED",
             SandboxRun.attempt == AnalysisJob.attempt, AnalysisJob.state == "RUNNING",
+            or_(
+                SandboxRun.image_digest.is_(None),
+                and_(AnalysisJob.phase == Phase.REHEARSAL, SandboxRun.image_digest == image_digest),
+            ),
             AnalysisJob.lease_expires_at > func.clock_timestamp() + GUEST_BUDGET,
         )
         .order_by(SandboxRun.created_at, SandboxRun.id).limit(1)
@@ -158,8 +181,7 @@ def record_result(
             or body.attempt != run.attempt or run.attempt != job.attempt or job.state == "QUEUED"):
         raise ApiError(409, "stale_runner_lease", "Runner lease is stale")
     document = body.result.model_dump(mode="json", exclude_none=True)
-    encoded = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
-    digest = sha256(encoded).hexdigest()
+    digest = _result_digest(document)
     if run.result_sha256 is not None:
         if run.result_sha256 != digest:
             raise ApiError(409, "runner_result_conflict", "Runner result conflicts with receipt")
@@ -168,6 +190,63 @@ def record_result(
     if (run.status != "RUNNING" or job.state != "RUNNING"
             or min(run.lease_expires_at, job.lease_expires_at) <= now):
         raise ApiError(409, "stale_runner_lease", "Runner lease is stale")
+    if run.image_digest is not None:
+        if job.phase != Phase.REHEARSAL:
+            raise ApiError(409, "stale_runner_lease", "Runner lease is stale")
+        if not _matches_baseline(db, job, body.result):
+            raise ApiError(422, "invalid_runner_result", "Result does not match the baseline")
+        db.add(OutboxEvent(job_id=job.id, kind="ANALYSIS_CONTINUATION", sequence=job.attempt))
     run.status, run.finished_at = body.result.status, now
     run.result, run.result_sha256 = document, digest
     return digest
+
+
+def _result_digest(document: dict) -> str:
+    encoded = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
+    return sha256(encoded).hexdigest()
+
+
+def _matches_baseline(db: Session, job: AnalysisJob, result: SandboxResult) -> bool:
+    if result.status == "ERROR":
+        return True
+    baseline = db.scalar(select(AnalysisEvidenceSnapshot.evidence["baseline_sha256"].astext).where(
+        AnalysisEvidenceSnapshot.id == job.evidence_snapshot_id,
+    ))
+    return (
+        baseline is not None and result.baseline_schema_sha256 == baseline
+        and result.final_schema_sha256 is not None and result.schema_diff is not None
+        and (result.status == "FAILED" or (
+            result.error_code is None and result.sqlstate is None
+            and result.invariants == {
+                "schema_matches": True, "fixture_integrity": True, "row_count_preserved": True,
+            }
+        ))
+    )
+
+
+def verified_result(db: Session, job: AnalysisJob) -> SandboxResult | None:
+    """Read an accepted receipt and its atomic continuation while holding the job lock."""
+    run = db.scalar(select(SandboxRun)
+        .join(RunnerCredential, RunnerCredential.id == SandboxRun.runner_credential_id)
+        .join(OutboxEvent, and_(
+            OutboxEvent.job_id == SandboxRun.job_id, OutboxEvent.sequence == SandboxRun.attempt,
+            OutboxEvent.kind == "ANALYSIS_CONTINUATION",
+        ))
+        .where(
+            SandboxRun.job_id == job.id, SandboxRun.attempt == job.attempt,
+            SandboxRun.image_digest.is_not(None), SandboxRun.lease_id.is_not(None),
+            SandboxRun.started_at <= SandboxRun.finished_at,
+            SandboxRun.finished_at < SandboxRun.lease_expires_at,
+            SandboxRun.result_sha256.is_not(None),
+            RunnerCredential.org_id == job.org_id, RunnerCredential.project_id == job.project_id,
+            RunnerCredential.environment_id == job.environment_id,
+        ))
+    if run is None or run.result is None or _result_digest(run.result) != run.result_sha256:
+        return None
+    try:
+        result = SandboxResult.model_validate(run.result)
+    except ValidationError:
+        return None
+    if result.status != run.status or not _matches_baseline(db, job, result):
+        return None
+    return result

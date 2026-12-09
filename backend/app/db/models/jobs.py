@@ -237,6 +237,7 @@ class SandboxRun(CreatedAt, Base):
             "AND lease_id IS NOT NULL AND status IN ('PASSED', 'FAILED', 'ERROR'))",
             name="result_sha256",
         ),
+        CheckConstraint("image_digest ~ '^sha256:[0-9a-f]{64}$'", name="image_digest"),
         Index("ix_sandbox_runs_queue", "status", "created_at", "id"),
         Index("ix_sandbox_runs_runner_lease", "runner_credential_id", "lease_expires_at"),
     )
@@ -252,3 +253,4 @@ class SandboxRun(CreatedAt, Base):
     lease_id: Mapped[UUID | None]
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result_sha256: Mapped[str | None] = mapped_column(String(64))
+    image_digest: Mapped[str | None] = mapped_column(String(71))

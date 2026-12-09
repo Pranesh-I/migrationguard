@@ -57,7 +57,7 @@ The guest accepts four fixed commands. `serve` initializes an empty tmpfs and st
 
 ## Broker API
 
-Set the platform API's `RUNNER_IMAGE_DIGEST` to the trusted guest manifest digest to enable lease claims. The broker uses that digest for the execution profile and the lease payload. It derives organization, project, and environment from the authenticated runner credential.
+Set `RUNNER_IMAGE_DIGEST` on the platform API and worker to the same trusted guest manifest digest to enable rehearsal. The broker uses that digest for the execution profile and the lease payload. It derives organization, project, and environment from the authenticated runner credential.
 
 | Method and route under `/api/v1/internal/runner` | Behavior |
 | --- | --- |
@@ -68,7 +68,7 @@ Set the platform API's `RUNNER_IMAGE_DIGEST` to the trusted guest manifest diges
 
 The database clock bounds a runner lease to 75 seconds or the parent job's earlier deadline. The broker grants one active lease per runner credential and assigns a sandbox once per job attempt. Stale fences and conflicting results return 409. A repeated result for the same fence returns the stored receipt digest without updating the sandbox or report. Foreign environments and runner credentials cannot post to that sandbox.
 
-Task 054 adds the broker for queued sandbox records and persists receipts. A later task connects sandbox creation and result consumption to the worker's report flow.
+The worker queues one image-pinned sandbox per eligible attempt, including eligible migrations with a static BLOCK verdict. The broker records a result and schedules its continuation in the same transaction. The continuation verifies the receipt digest, runner scope, attempt, and receipt deadline before finalizing the report. A PASSED rehearsal can appear alongside a BLOCK compatibility verdict.
 
 ## Running the controller
 

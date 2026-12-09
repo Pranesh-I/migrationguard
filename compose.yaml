@@ -68,6 +68,7 @@ services:
     environment:
       DATABASE_URL: "postgresql+psycopg://migrationguard_runtime:${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
       CELERY_BROKER_URL: "${CELERY_BROKER_URL:-redis://redis:6379/0}"
+      RUNNER_IMAGE_DIGEST:
     depends_on:
       platform-db:
         condition: service_healthy

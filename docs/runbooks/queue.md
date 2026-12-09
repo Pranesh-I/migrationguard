@@ -181,3 +181,9 @@ $submitPath = "/migrations/$($migration.id)/analyses"
 4. Confirm there are two reports, one for each original job ID, and look for `republished=1` in dispatcher logs. Explain why stopping Redis did not erase the queued jobs, and which durable record let the dispatcher retry each delivery. For a rerun check, set `$jobId = $first.job_id` and follow the rerun procedure above.
 
 Stop the drill stack with `docker compose -p queue-drill --profile jobs down`. Its PostgreSQL volume preserves the evidence for later review.
+
+## Rehearsal continuation
+
+An eligible job enters the `rehearsal` phase once its static result and sandbox request commit. The sandbox is pinned to the attempt and the approved image digest. The dispatcher publishes a continuation after the broker stores a valid runner receipt. An identical receipt replay returns the same digest and leaves the outbox alone. The worker checks the current database deadline before consuming the receipt.
+
+A retryable runner result requeues analysis with the existing backoff and a fresh attempt. Reconciliation retires queued or running sandboxes when their parent job expires. After four expired attempts, the job ends with `attempts_exhausted`. A retryable result accepted during the final active attempt can yield an `ERROR` rehearsal report.
