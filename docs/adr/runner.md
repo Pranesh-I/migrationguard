@@ -54,3 +54,18 @@ The guest accepts four fixed commands. `serve` initializes an empty tmpfs and st
 2. The controller checks the lease, expiry, digests, profile version, and compiled limits before running the guest. A mismatch or unsupported statement skips execution and carries a stable reason code for review. The broker and controller both use the eligibility policy, and the controller compares the actual guest baseline after bootstrap.
 3. Return a result for the same lease and attempt. Include the rehearsal outcome, bounded duration, and, when relevant, file and statement ordinals, normalized SQLSTATE, invariant outcomes, and final structural hash or sanitized schema diff. A SQL or invariant failure yields FAILED. An infrastructure problem yields ERROR. Omit raw SQL, literals, database error text, credentials, and seed data.
 4. Fence receipt by the current lease and attempt. Accept an identical result replay and reject stale or conflicting results. Destroy the guest and ephemeral data on every path, with runner-host sweeping as a fallback. Rehearsal describes synthetic execution and invariant outcomes. Application compatibility continues to come from separate evidence.
+
+## Broker API
+
+Set the platform API's `RUNNER_IMAGE_DIGEST` to the trusted guest manifest digest to enable lease claims. The broker uses that digest for the execution profile and the lease payload. It derives organization, project, and environment from the authenticated runner credential.
+
+| Method and route under `/api/v1/internal/runner` | Behavior |
+| --- | --- |
+| `POST /environments/{environment_id}/credentials` | An organization admin issues an environment credential with browser CSRF and Origin checks. The response contains the secret once. The platform stores its SHA-256. |
+| `DELETE /environments/{environment_id}/credentials/{credential_id}` | An organization admin revokes a credential in that environment. |
+| `POST /leases` | The runner sends its bearer token. The broker leases one eligible queued sandbox for the current running job attempt, or returns 204 when none is available. Responses contain at most 4 MiB of pinned inputs. |
+| `POST /leases/{sandbox_run_id}/result` | The owning runner sends its bearer token and JSON with `job_id`, `attempt`, `lease_id`, and `result`. The 4 KiB cap and typed fields constrain the submitted result to status, timing, ordinals, SQLSTATE, invariant outcomes, and a final schema hash. |
+
+The database clock bounds a runner lease to 75 seconds or the parent job's earlier deadline. The broker grants one active lease per runner credential and assigns a sandbox once per job attempt. Stale fences and conflicting results return 409. A repeated result for the same fence returns the stored receipt digest without updating the sandbox or report. Foreign environments and runner credentials cannot post to that sandbox.
+
+Task 054 adds the broker for queued sandbox records and persists receipts. A later task connects sandbox creation and result consumption to the worker's report flow.
