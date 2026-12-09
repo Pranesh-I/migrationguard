@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove expired MigrationGuard rehearsal guests
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/migrationguard
+Environment=DOCKER_HOST=unix://%t/docker.sock
+Environment=PATH=%h/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -m tools.runner_controller.cleanup
+TimeoutStartSec=30s

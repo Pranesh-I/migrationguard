@@ -88,7 +88,7 @@ PYTHONPATH=backend:. python3 -m tools.runner_controller.controller
 
 The controller polls outward, verifies HTTPS certificates, and rejects redirects. It checks the environment, attempt, deadline, image, manifest, fixture checksum, and ordered SQL files before starting a guest. It starts one labeled guest at a time using the same resource limits as the guest verifier. It streams the checked-in ShopSphere seed into the guest, reads the live catalog through the Unix socket, and compares the canonical baseline hash. On a match it gives the restricted login ownership of the eligible table and streams the whole approved migration through stdin. The credential stays on the controller host.
 
-The controller posts a fenced result after removing the guest. Task 057 adds crash recovery and TTL sweeping. [HTTPX SSL verification](https://www.python-httpx.org/advanced/ssl/) · [PostgreSQL 16 ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
+The controller posts a fenced result after removing the guest. The [runner cleanup runbook](../runbooks/runner.md) covers the expiry timer and recovery after a crash. [HTTPX SSL verification](https://www.python-httpx.org/advanced/ssl/) · [PostgreSQL 16 ALTER TABLE](https://www.postgresql.org/docs/16/sql-altertable.html)
 
 ## Rehearsal outcomes
 

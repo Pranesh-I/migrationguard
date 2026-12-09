@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
+from signal import SIGTERM, signal
 from time import monotonic, sleep
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -23,7 +24,8 @@ from app.api.schemas.internal_runner import (
     SandboxResult,
 )
 from infra.deploy.rehearsal_guest import IMAGE_REFERENCE
-from tools.runner_controller.runtime import CleanupError, GuestDeadline, GuestError, run_guest
+from tools.runner_controller.cleanup import CleanupError, sweep_expired
+from tools.runner_controller.runtime import GuestDeadline, GuestError, run_guest
 
 _ROUTE = "/api/v1/internal/runner/leases"
 _ROOT = Path(__file__).resolve().parents[2]
@@ -126,18 +128,22 @@ def run_once(client: httpx.Client, config: Config) -> bool:
     budget = min(
         PROFILE.wall_timeout_seconds, (lease.expires_at - now).total_seconds() - _RESULT_RESERVE,
     )
+    cleanup_unconfirmed = False
     try:
         if budget <= 0:
             raise InvalidLease("Insufficient time to start the guest")
         fixture = _fixture(lease, config)
         outcome = run_guest(lease, config.image, fixture, started + budget)
     except CleanupError:
-        raise
+        outcome = RehearsalOutcome(status="ERROR", error_code="retryable_infrastructure")
+        cleanup_unconfirmed = True
     except InvalidLease:
         outcome = RehearsalOutcome(status="ERROR", error_code="invalid_lease")
     except (GuestDeadline, subprocess.TimeoutExpired):
         outcome = RehearsalOutcome(status="ERROR", error_code="wall_timeout")
-    except (GuestError, ValueError, KeyError, OSError):
+    except (GuestError, OSError):
+        outcome = RehearsalOutcome(status="ERROR", error_code="retryable_infrastructure")
+    except (ValueError, KeyError):
         outcome = RehearsalOutcome(status="ERROR", error_code="guest_error")
 
     result = ResultSubmission(
@@ -149,13 +155,23 @@ def run_once(client: httpx.Client, config: Config) -> bool:
             ),
         ),
     )
-    with client.stream(
-        "POST", f"{_ROUTE}/{lease.sandbox_run_id}/result",
-        content=result.model_dump_json(exclude_none=True),
-        headers={"Content-Type": "application/json"},
-    ) as response:
-        response.raise_for_status()
+    try:
+        with client.stream(
+            "POST", f"{_ROUTE}/{lease.sandbox_run_id}/result",
+            content=result.model_dump_json(exclude_none=True),
+            headers={"Content-Type": "application/json"},
+        ) as response:
+            response.raise_for_status()
+    finally:
+        if cleanup_unconfirmed:
+            raise CleanupError("Guest removal could not be confirmed")
     return True
+
+
+def wait_for_clean_runtime() -> None:
+    # A restarted controller must wait for an earlier guest before requesting another lease.
+    while sweep_expired().active:
+        sleep(2)
 
 
 def main() -> int:
@@ -163,6 +179,7 @@ def main() -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
         config = Config.from_env()
+        wait_for_clean_runtime()
         with broker_client(config) as client:
             while True:
                 try:
@@ -182,5 +199,10 @@ def main() -> int:
     return 1
 
 
+def _stop(*_) -> None:
+    raise KeyboardInterrupt
+
+
 if __name__ == "__main__":
+    signal(SIGTERM, _stop)
     raise SystemExit(main())

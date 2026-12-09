@@ -16,6 +16,7 @@ Invariant = Literal["schema_matches", "fixture_integrity", "row_count_preserved"
 ResultCode = Literal[
     "baseline_mismatch", "invalid_lease", "guest_error", "wall_timeout",
     "sql_error", "lock_timeout", "statement_timeout", "invariant_failed",
+    "retryable_infrastructure",
 ]
 CatalogIdentifier = Annotated[str, StringConstraints(pattern=r"^[a-z_][a-z_0-9]{0,62}$")]
 MAX_REHEARSAL_CHANGES = 10

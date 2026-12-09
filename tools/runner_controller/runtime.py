@@ -1,11 +1,10 @@
 """Run a single rehearsal in the local container runtime."""
 
 import json
-import os
 import re
 import subprocess
 from dataclasses import dataclass
-from time import monotonic, sleep
+from time import monotonic, sleep, time_ns
 from uuid import uuid4
 
 from app.analysis.operations import Catalog
@@ -14,6 +13,15 @@ from app.analysis.schema import canonicalize_manifest
 from app.api.schemas.internal_runner import RehearsalOutcome, ResultCode, SandboxLease
 from infra.deploy.rehearsal_guest import docker_run_args
 from tools.collector.collect import FEATURES, QUERIES, SCOPED, manifest_from_catalog
+from tools.runner_controller.cleanup import (
+    EXPIRY_LABEL,
+    KIND_LABEL,
+    LEASE_LABEL,
+    NAME_PREFIX,
+    SANDBOX_LABEL,
+    remove_guest,
+    run_command,
+)
 from tools.runner_controller.outcome import rehearsal_diff
 
 _SETUP = b"""
@@ -72,9 +80,6 @@ class GuestDeadline(GuestError):
     """The guest exceeded its allocated wall-clock time."""
 
 
-class CleanupError(GuestError):
-    """The host could not confirm removal and must stop starting guests."""
-
 
 @dataclass(slots=True)
 class Guest:
@@ -87,11 +92,7 @@ class Guest:
         remaining = self.deadline - monotonic() if timeout is None else timeout
         if remaining <= 0:
             raise GuestDeadline("Guest deadline elapsed")
-        env = {key: value for key, value in os.environ.items() if key != "RUNNER_TOKEN"}
-        return subprocess.run(
-            args, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
-            timeout=remaining, check=False,
-        )
+        return run_command(args, timeout=remaining, data=data)
 
     def ready(self) -> None:
         while self.command(
@@ -122,12 +123,7 @@ class Guest:
         )
 
     def remove(self) -> None:
-        try:
-            result = self.command(["docker", "rm", "-f", self.name], timeout=5)
-        except (OSError, subprocess.TimeoutExpired):
-            raise CleanupError("Guest removal could not be confirmed") from None
-        if result.returncode and b"No such container" not in result.stderr:
-            raise CleanupError("Guest removal could not be confirmed")
+        remove_guest(self.name)
 
 
 def _migration_stdin(lease: SandboxLease) -> tuple[bytes, list[tuple[int, int]]]:
@@ -168,11 +164,17 @@ def _column_shapes(tables) -> dict:
 def run_guest(
     lease: SandboxLease, image: str, fixture: bytes, deadline: float,
 ) -> RehearsalOutcome:
-    guest = Guest(f"mg-rehearsal-{uuid4().hex}", deadline)
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise GuestDeadline("Guest deadline elapsed before launch")
+    expires = min(int(lease.expires_at.timestamp() * 1000),
+                  (time_ns() + int(remaining * 1_000_000_000)) // 1_000_000)
+    guest = Guest(f"{NAME_PREFIX}{uuid4().hex}", deadline)
     command = docker_run_args(image, name=guest.name, labels=(
-        "com.migrationguard.kind=rehearsal",
-        f"com.migrationguard.sandbox-run={lease.sandbox_run_id}",
-        f"com.migrationguard.lease={lease.lease_id}",
+        f"{KIND_LABEL}=rehearsal",
+        f"{SANDBOX_LABEL}={lease.sandbox_run_id}",
+        f"{LEASE_LABEL}={lease.lease_id}",
+        f"{EXPIRY_LABEL}={expires}",
     ))
     try:
         if guest.command(command).returncode != 0:

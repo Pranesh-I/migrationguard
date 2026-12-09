@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule MigrationGuard rehearsal guest cleanup
+
+[Timer]
+OnStartupSec=10s
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
