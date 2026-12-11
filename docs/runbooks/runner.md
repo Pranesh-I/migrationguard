@@ -27,7 +27,9 @@ The runner audit covers guest network, privilege and mounts, effective resource 
 
 On 11 December 2026, 40 runner tests passed on Docker Desktop, including live guest inspection, quotas, PostgreSQL role restrictions and cleanup. The Linux-only controller lock passed separately in an unprivileged test container. The platform audit passed on a disposable Compose stack with a fresh migrated PostgreSQL volume and a cached web image. The local API and worker ran with rehearsal disabled, and the runner engine check rejected Docker Desktop because it was rootful.
 
-Deployment verification remains blocked until an intended dedicated Linux VM with rootless Docker is available. Complete the audit and record evidence from the intended runner and platform hosts before enabling rehearsal.
+The deployment audit then passed on the dedicated Ubuntu 24.04 VMware VM at 11:09 IST and on the separate Windows Compose platform at 11:13 IST on the same day. The VM used an unprivileged runner account, a local rootless Docker Unix socket, systemd cgroup v2, no VMware shared folders, and no Docker TCP listener. The live guest audit verified network and mount isolation, seccomp, effective CPU, memory, swap, PID and tmpfs limits, restricted PostgreSQL permissions, and guest removal. A second controller was denied the slot, and the installed cleanup service removed an expired guest.
+
+The audited guest was built from commit `21aa360` and staged through a VM-loopback TLS registry. Its manifest digest was `sha256:1cf0c77e9a4fa19b7cdee209225e719716e2e6a34dcfec44858e4628397fcd28`. The platform audit passed for the web proxy, API, worker, dispatcher, PostgreSQL and Redis on the fresh `mg-rehearsal-platform` deployment. The web proxy used the cached image built after the last frontend and proxy source change. The platform kept rehearsal disabled during the audit.
 
 ## Enable the runner host timer
 
