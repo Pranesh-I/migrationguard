@@ -1,7 +1,6 @@
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
 from hashlib import sha256
 from time import monotonic, sleep
 from uuid import uuid4
@@ -38,16 +37,13 @@ def baseline():
 @pytest.mark.parametrize("case", ["pass", "drop", "baseline_mismatch", "sql_error", "lock_timeout"])
 def test_controller_bootstraps_rehearses_and_removes_real_guest(monkeypatch, baseline, case):
     config = controller.Config(CONFIG.origin, CONFIG.token, CONFIG.environment_id, IMAGE)
-    pinned = deepcopy(baseline)
-    if case == "baseline_mismatch":
-        pinned["schemas"][0]["tables"] = [
-            table for table in pinned["schemas"][0]["tables"] if table["name"] != "orders"
-        ]
+    recipe = controller.RECIPES["shopsphere-v1"]
+    seed = (controller._ROOT / recipe.bootstrap_path).read_bytes()
     if case == "drop":
         drop_email = "ALTER TABLE public.users DROP COLUMN email;"
-        lease = lease_payload(pinned, config=config, sql=drop_email)
+        lease = lease_payload(baseline, config=config, sql=drop_email)
     else:
-        lease = lease_payload(pinned, config=config)
+        lease = lease_payload(baseline, config=config)
     if case == "sql_error":
         sql = "ALTER TABLE public.users\nDROP COLUMN id RESTRICT;"
         lease["files"].append({
@@ -61,7 +57,12 @@ def test_controller_bootstraps_rehearses_and_removes_real_guest(monkeypatch, bas
 
     def observe(guest, mode, data):
         if mode != "migrate":
-            return original(guest, mode, data)
+            result = original(guest, mode, data)
+            if case == "baseline_mismatch" and mode == "bootstrap" and data == seed:
+                assert result.returncode == 0, result.stderr
+                drift = original(guest, mode, b"ALTER TABLE public.users ADD COLUMN drift text;")
+                assert drift.returncode == 0, drift.stderr
+            return result
         migrations.append(guest.name)
         if case == "lock_timeout":
             return _migrate_with_held_lock(guest, original, data)
@@ -156,3 +157,45 @@ def _migrate_with_held_lock(guest, sql, bundle):
                            blocker + b") AS holder;")
             assert released.returncode == 0
             waiting.result()
+
+
+def test_failed_invariant_data_is_absent_from_the_next_attempt(monkeypatch, baseline):
+    config = controller.Config(CONFIG.origin, CONFIG.token, CONFIG.environment_id, IMAGE)
+    first = lease_payload(baseline, config=config)
+    receipts = []
+    guests = []
+    original = Guest.sql
+
+    def observe(guest, mode, data):
+        result = original(guest, mode, data)
+        if mode != "migrate":
+            return result
+        assert result.returncode == 0, result.stderr
+        guests.append(guest.name)
+        seed_count = original(guest, "bootstrap", b"SELECT count(*) FROM public.users;")
+        assert seed_count.returncode == 0 and seed_count.stdout.strip() == b"3"
+        if len(guests) == 1:
+            changed = original(guest, "bootstrap", b"""
+                INSERT INTO public.users (email, display_name)
+                VALUES ('runner-fixture@example.test', 'Temporary runner fixture');
+            """)
+            assert changed.returncode == 0, changed.stderr
+        return result
+
+    monkeypatch.setattr(Guest, "sql", observe)
+    for attempt in (1, 2):
+        lease = first if attempt == 1 else lease_payload(baseline, config=config) | {
+            "job_id": first["job_id"], "attempt": attempt,
+        }
+        with broker(lease, receipts, config=config) as client:
+            assert controller.run_once(client, config)
+        filter_arg = f"label=com.migrationguard.lease={lease['lease_id']}"
+        assert not docker("ps", "-aq", "--filter", filter_arg).stdout.strip()
+
+    assert len(set(guests)) == 2
+    failed, recovered = [receipt["result"] for receipt in receipts]
+    assert (failed["status"], failed["error_code"]) == ("FAILED", "invariant_failed")
+    assert failed["invariants"]["row_count_preserved"] is False
+    assert recovered["status"] == "PASSED" and all(recovered["invariants"].values())
+    assert recovered["baseline_schema_sha256"] == first["baseline_sha256"]
+    assert recovered["final_schema_sha256"] == failed["final_schema_sha256"]

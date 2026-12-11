@@ -54,6 +54,16 @@ def submit_with_fixture(
     else:
         baseline = post(client, scope(tenant) + "/snapshots", baseline_document, 201).json()
         post(client, scope(tenant) + "/baseline", {"snapshot_id": baseline["id"]}, 200)
+    job_id = submit_pinned_fixture(
+        client, tenant, platform_database, baseline, sql=sql, fixture=fixture,
+    )
+    return job_id, baseline
+
+
+def submit_pinned_fixture(
+    client, tenant, platform_database, baseline, *, sql=SQL, fixture="shopsphere-v1",
+):
+    use_session(client, tenant.admin["token"])
     recipe_id = uuid4()
     owner_engine = create_engine(platform_database.migration, hide_parameters=True)
     try:
@@ -69,7 +79,7 @@ def submit_with_fixture(
                        recipe_id=str(recipe_id))
     submitted = _submit(client, migration)
     assert submitted.status_code == 202, submitted.text
-    return UUID(submitted.json()["job_id"]), baseline
+    return UUID(submitted.json()["job_id"])
 
 
 def queue(client, tenant, engine, platform_database, *, sql=SQL, fixture="shopsphere-v1"):
