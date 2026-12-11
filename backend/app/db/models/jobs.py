@@ -192,6 +192,25 @@ class OutboxEvent(CreatedAt, Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class RunnerCredential(CreatedAt, Base):
+    __tablename__ = "runner_credentials"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            [*_SCOPE], ["environments.org_id", "environments.project_id", "environments.id"],
+            name="fk_runner_credentials_environment_scope",
+        ),
+        CheckConstraint("token_hash ~ '^[0-9a-f]{64}$'", name="token_hash"),
+        Index("ix_runner_credentials_environment", *_SCOPE),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    org_id: Mapped[UUID]
+    project_id: Mapped[UUID]
+    environment_id: Mapped[UUID]
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class SandboxRun(CreatedAt, Base):
     __tablename__ = "sandbox_runs"
     __table_args__ = (
@@ -206,7 +225,21 @@ class SandboxRun(CreatedAt, Base):
             name="lifecycle",
         ),
         CheckConstraint("jsonb_typeof(result) = 'object'", name="result_object"),
+        CheckConstraint(
+            "(runner_credential_id IS NULL AND lease_id IS NULL AND lease_expires_at IS NULL) OR "
+            "(runner_credential_id IS NOT NULL AND lease_id IS NOT NULL "
+            "AND lease_expires_at IS NOT NULL AND started_at IS NOT NULL "
+            "AND started_at < lease_expires_at "
+            "AND status <> 'QUEUED')", name="runner_lease",
+        ),
+        CheckConstraint(
+            "result_sha256 IS NULL OR (result_sha256 ~ '^[0-9a-f]{64}$' AND result IS NOT NULL "
+            "AND lease_id IS NOT NULL AND status IN ('PASSED', 'FAILED', 'ERROR'))",
+            name="result_sha256",
+        ),
+        CheckConstraint("image_digest ~ '^sha256:[0-9a-f]{64}$'", name="image_digest"),
         Index("ix_sandbox_runs_queue", "status", "created_at", "id"),
+        Index("ix_sandbox_runs_runner_lease", "runner_credential_id", "lease_expires_at"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
@@ -216,3 +249,8 @@ class SandboxRun(CreatedAt, Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    runner_credential_id: Mapped[UUID | None] = mapped_column(ForeignKey("runner_credentials.id"))
+    lease_id: Mapped[UUID | None]
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_sha256: Mapped[str | None] = mapped_column(String(64))
+    image_digest: Mapped[str | None] = mapped_column(String(71))

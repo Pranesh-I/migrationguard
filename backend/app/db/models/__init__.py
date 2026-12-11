@@ -7,6 +7,7 @@ from app.db.models.jobs import (
     AnalysisJob,
     AnalysisReport,
     OutboxEvent,
+    RunnerCredential,
     SandboxRun,
 )
 from app.db.models.migration import ApprovedFixtureRecipe, Migration, MigrationFile
@@ -37,6 +38,7 @@ __all__ = [
     "Organization",
     "OutboxEvent",
     "Project",
+    "RunnerCredential",
     "SandboxRun",
     "SchemaSnapshot",
     "Service",

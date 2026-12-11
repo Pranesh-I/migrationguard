@@ -19,6 +19,7 @@ class Phase(StrEnum):
     PREPARE = "prepare"
     PARSE = "parse"
     EVIDENCE = "evidence"
+    REHEARSAL = "rehearsal"
     REPORT_READY = "report_ready"
 
 
@@ -110,24 +111,29 @@ def finish_attempt(db: Session, lease: Lease, *, error_code: str | None = None) 
     )
 
 
-def retry_attempt(db: Session, lease: Lease, *, error_code: str) -> bool:
+def retry_attempt(
+    db: Session, lease: Lease, *, error_code: str, resume_phase: Phase | None = None,
+) -> bool:
     """Release ownership and queue the same phase after a bounded delay."""
     if lease.attempt >= MAX_JOB_ATTEMPTS:
         return finish_attempt(db, lease, error_code=error_code)
     if not _update_owned(
-        db, lease, state="QUEUED", error_code=error_code, lease_expires_at=None, heartbeat_at=None,
+        db, lease, state="QUEUED", phase=resume_phase or lease.phase, error_code=error_code,
+        lease_expires_at=None, heartbeat_at=None,
     ):
         return False
     enqueue_analysis(db, lease.job_id, timedelta(seconds=RETRY_DELAYS[lease.attempt - 1]))
     return True
 
 
-def stage_static_result(db: Session, lease: Lease, result: dict) -> Lease | None:
+def stage_static_result(
+    db: Session, lease: Lease, result: dict, *, phase: Phase = Phase.REPORT_READY,
+) -> Lease | None:
     """Checkpoint the interim result while retaining the current attempt."""
     now = func.clock_timestamp()
     if not _update_owned(
-        db, lease, phase=Phase.REPORT_READY, static_result=result,
+        db, lease, phase=phase, static_result=result,
         heartbeat_at=now, lease_expires_at=now + LEASE_DURATION,
     ):
         return None
-    return Lease(lease.job_id, lease.attempt, Phase.REPORT_READY)
+    return Lease(lease.job_id, lease.attempt, phase)

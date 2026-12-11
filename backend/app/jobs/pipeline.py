@@ -1,7 +1,7 @@
 """Load immutable analysis inputs and assemble a report candidate without ORM objects."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 from uuid import UUID
 
@@ -124,15 +124,22 @@ def evaluate_static(
     required = (
         decision.verdict != Verdict.BLOCK and inputs.baseline_matches and projection.complete
     )
+    result = StaticResult(
+        1, inputs.baseline_matches, projection.complete, required, rules, decision,
+    )
     if required and inputs.fixture is not None and runner is not None:
         status = runner.rehearse(inputs)
         if status is not None and status != RehearsalStatus.SKIPPED:
-            decision = evaluate_verdict(
-                rules, baseline_matches=inputs.baseline_matches,
-                projection_complete=projection.complete, rehearsal=status,
-            )
-            required = False
-    return StaticResult(1, inputs.baseline_matches, projection.complete, required, rules, decision)
+            return with_rehearsal(result, status)
+    return result
+
+
+def with_rehearsal(result: StaticResult, status: RehearsalStatus) -> StaticResult:
+    decision = evaluate_verdict(
+        result.rules, baseline_matches=result.baseline_matches,
+        projection_complete=result.projection_complete, rehearsal=status,
+    )
+    return replace(result, decision=decision, rehearsal_required=False)
 
 
 def serialize_result(result: StaticResult) -> dict:

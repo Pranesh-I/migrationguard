@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     max_sql_bytes: int = Field(default=262144, ge=1, le=262144)
     telemetry_rate_limit: int = Field(default=120, ge=1, le=1000)
     telemetry_rate_window_seconds: int = Field(default=60, ge=1, le=3600)
+    runner_image_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
 
     @field_validator("app_origin")
     @classmethod

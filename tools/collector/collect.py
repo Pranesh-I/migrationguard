@@ -126,16 +126,25 @@ def collect(dsn: str, schemas: list[str], timeout_ms: int) -> dict:
             if conn.execute(SCOPED + PRIVILEGED, (names, names)).fetchone()["privileged"]:
                 raise CollectionError("Use a metadata-only login without row or write privileges")
 
-            by_schema: dict[str, list] = {name: [] for name in names}
-            tables = {}
-            for row in conn.execute(SCOPED + QUERIES["tables"], (names,)):
-                table = {"name": row["relation"], "columns": [], "constraints": [], "indexes": []}
-                tables[row["schema"], row["relation"]] = table
-                by_schema[row["schema"]].append(table)
-            for category in ("columns", "constraints", "indexes"):
-                for row in conn.execute(SCOPED + QUERIES[category], (names,)):
-                    tables[row.pop("schema"), row.pop("relation")][category].append(row)
+            rows = {
+                category: conn.execute(SCOPED + query, (names,)).fetchall()
+                for category, query in QUERIES.items()
+            }
             features = conn.execute(SCOPED + FEATURES, (names, names)).fetchall()
+    return manifest_from_catalog(names, major, rows, features)
+
+
+def manifest_from_catalog(names: list[str], major: int, rows: dict, features: list) -> dict:
+    by_schema: dict[str, list] = {name: [] for name in names}
+    tables = {}
+    for row in rows["tables"]:
+        table = {"name": row["relation"], "columns": [], "constraints": [], "indexes": []}
+        tables[row["schema"], row["relation"]] = table
+        by_schema[row["schema"]].append(table)
+    for category in ("columns", "constraints", "indexes"):
+        for row in rows[category]:
+            fields = row.copy()
+            tables[fields.pop("schema"), fields.pop("relation")][category].append(fields)
     return {
         "manifest_version": 1, "postgres_major": major,
         "schemas": [{"name": name, "tables": by_schema[name]} for name in names],
