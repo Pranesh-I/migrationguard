@@ -38,7 +38,13 @@ class Settings(BaseSettings):
     runner_image_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
     github_app_id: int | None = Field(default=None, gt=0)
     github_private_key_file: Path | None = None
+    github_webhook_secret: SecretStr | None = None
     github_installation_organizations: dict[int, UUID] = Field(default_factory=dict)
+
+    @field_validator("github_app_id", mode="before")
+    @classmethod
+    def optional_github_app_id(cls, value):
+        return None if value == "" else value
 
     @field_validator("app_origin")
     @classmethod

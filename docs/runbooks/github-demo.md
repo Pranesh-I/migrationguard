@@ -6,14 +6,22 @@ Register a private GitHub App on the personal account and subscribe to pull requ
 
 ## Start the webhook relay
 
-Start the loopback listener and a temporary development tunnel in separate terminals. The commands assume `cloudflared` is installed and available on your PATH. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Configure the API with the App's `GITHUB_WEBHOOK_SECRET` and `GITHUB_APP_ID`. Start the loopback listener and a temporary development tunnel in separate terminals. This example connects to the local Compose web proxy on port 8080. Adjust the upstream port for your deployment. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 ```sh
-python scripts/github-dev-relay.py
+python scripts/github-dev-relay.py --upstream-port 8080
 cloudflared tunnel --no-autoupdate --protocol quic --edge-ip-version 4 --url http://127.0.0.1:18061
 ```
 
-Use the tunnel’s HTTPS URL with `/api/v1/webhooks/github` appended as the App’s webhook URL. Keep GitHub’s SSL verification enabled. A restarted Quick Tunnel gets a new address, so update the webhook URL in the App settings after a restart. The listener binds to loopback and serves only the webhook path. Until task 063 implements signed intake, an exact POST returns `503` and unrelated paths return `404`.
+Use the tunnel’s HTTPS URL with `/api/v1/webhooks/github` appended as the App’s webhook URL. Keep GitHub’s SSL verification enabled. A restarted Quick Tunnel gets a new address, so update the webhook URL in the App settings after a restart. The listener binds to loopback and forwards only POST requests to the exact webhook path. Unrelated paths return `404`.
+
+## Verify a signed delivery
+
+Redeliver a demo pull request event in the App’s **Recent Deliveries** settings. An eligible event returns `202` with its delivery UUID. A redelivery returns `202` with `duplicate`. A signed ping or an unsupported event returns `204`. The API verifies the HMAC over the original bytes before decoding JSON and caps the request at 1 MiB. It logs the delivery UUID and disposition.
+
+The `github_deliveries` table stores the normalized GitHub references and body fingerprint. The matching `github_delivery_outbox` row is written in the same transaction and holds the event for later processing.
+
+Task 063 verification used the personal demo App and a disposable PostgreSQL database. GitHub delivery `e83ef25c-f54b-11f1-8711-74888f641e0f` returned `202` for the reopened demo PR. GitHub's redelivery returned `duplicate`, and PostgreSQL held one delivery row and one outbox row.
 
 ## Record identifiers and store credentials
 

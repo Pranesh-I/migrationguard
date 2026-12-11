@@ -1,6 +1,18 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKeyConstraint, String, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -36,3 +48,34 @@ class GitHubBinding(CreatedAt, Base):
     base_branch: Mapped[str] = mapped_column(String(255))
     sql_directory: Mapped[str] = mapped_column(String(255))
     baseline_snapshot_id: Mapped[UUID]
+
+
+class GitHubDelivery(CreatedAt, Base):
+    __tablename__ = "github_deliveries"
+    __table_args__ = (
+        CheckConstraint(
+            "installation_id > 0 AND repository_id > 0", name="positive_github_ids",
+        ),
+        CheckConstraint("body_sha256 ~ '^[a-f0-9]{64}$'", name="body_sha256"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    body_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    installation_id: Mapped[int] = mapped_column(BigInteger)
+    repository_id: Mapped[int] = mapped_column(BigInteger)
+    event: Mapped[str] = mapped_column(String(32))
+    action: Mapped[str] = mapped_column(String(32))
+    context: Mapped[dict] = mapped_column(JSONB)
+
+
+class GitHubDeliveryOutbox(CreatedAt, Base):
+    __tablename__ = "github_delivery_outbox"
+    __table_args__ = (
+        Index(
+            "ix_github_delivery_outbox_pending", "created_at", "delivery_id",
+            postgresql_where=text("processed_at IS NULL"),
+        ),
+    )
+
+    delivery_id: Mapped[UUID] = mapped_column(ForeignKey("github_deliveries.id"), primary_key=True)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
