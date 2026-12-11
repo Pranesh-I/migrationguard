@@ -16,6 +16,10 @@ from app.core.errors import ApiError
 GITHUB_API = "https://api.github.com"
 
 
+class GitHubResponseTooLarge(RuntimeError):
+    """GitHub returned more decoded bytes than the caller can accept."""
+
+
 class InstallationToken(BaseModel):
     token: SecretStr
     expires_at: AwareDatetime
@@ -67,17 +71,33 @@ class GitHubClient:
         self.app_id = app_id
         self.key_path = key_path
 
-    def _request(self, method: str, path: str, bearer: str, **kwargs) -> httpx.Response:
+    def _request(
+        self, method: str, path: str, bearer: str, *, max_bytes: int | None = None, **kwargs,
+    ) -> httpx.Response:
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {bearer}",
+            "X-GitHub-Api-Version": "2026-03-10",
+        }
         try:
-            response = self.http.request(
-                method, GITHUB_API + path, headers={
-                    "Accept": "application/vnd.github+json",
-                    "Authorization": f"Bearer {bearer}",
-                    "X-GitHub-Api-Version": "2026-03-10",
-                }, follow_redirects=False, **kwargs,
-            )
+            with self.http.stream(
+                method, GITHUB_API + path, headers=headers, follow_redirects=False, **kwargs,
+            ) as response:
+                self._check_status(response)
+                if max_bytes is None:
+                    response.read()
+                    return response
+                body = bytearray()
+                for chunk in response.iter_bytes(chunk_size=16_384):
+                    if len(body) + len(chunk) > max_bytes:
+                        raise GitHubResponseTooLarge()
+                    body.extend(chunk)
+                return httpx.Response(response.status_code, content=bytes(body))
         except httpx.RequestError:
             raise _unavailable() from None
+
+    @staticmethod
+    def _check_status(response: httpx.Response) -> None:
         if response.status_code in (404, 422):
             raise _denied()
         if response.status_code == 403 and (
@@ -87,7 +107,29 @@ class GitHubClient:
             raise _denied()
         if not response.is_success:
             raise _unavailable()
-        return response
+
+    def get(self, token: InstallationToken, path: str, *, max_bytes: int) -> bytes:
+        return self._request(
+            "GET", path, token.token.get_secret_value(), max_bytes=max_bytes,
+        ).content
+
+    def repository(self, token: InstallationToken, repository_id: int) -> Repository:
+        try:
+            repos = RepositoryList.model_validate_json(self.get(
+                token, "/installation/repositories?per_page=2", max_bytes=262_144,
+            ))
+        except (ValidationError, GitHubResponseTooLarge):
+            raise _unavailable() from None
+        if repos.total_count != 1 or [repo.id for repo in repos.repositories] != [repository_id]:
+            raise _denied()
+        return repos.repositories[0]
+
+    def revoke_token(self, token: InstallationToken) -> None:
+        try:
+            self._request("DELETE", "/installation/token", token.token.get_secret_value())
+        except ApiError:
+            # GitHub expires the repository-scoped credential if revocation fails.
+            pass
 
     def issue_token(
         self, installation_id: int, repository_id: int, *, permissions: dict[str, str],
@@ -111,24 +153,13 @@ class GitHubClient:
 
     def verify_repository(self, installation_id: int, repository_id: int, base_branch: str) -> None:
         token = self.issue_token(installation_id, repository_id, permissions={"contents": "read"})
-        bearer = token.token.get_secret_value()
         try:
-            response = self._request("GET", "/installation/repositories?per_page=2", bearer)
-            repos = RepositoryList.model_validate_json(response.content)
-            repository_ids = [repo.id for repo in repos.repositories]
-            if repos.total_count != 1 or repository_ids != [repository_id]:
-                raise _denied()
-            repo = repos.repositories[0].full_name
+            repo = self.repository(token, repository_id).full_name
             ref = quote(base_branch, safe="/")
-            response = self._request("GET", f"/repos/{repo}/git/ref/heads/{ref}", bearer)
-            if BranchRef.model_validate_json(response.content).ref != f"refs/heads/{base_branch}":
+            response = self.get(token, f"/repos/{repo}/git/ref/heads/{ref}", max_bytes=262_144)
+            if BranchRef.model_validate_json(response).ref != f"refs/heads/{base_branch}":
                 raise _denied()
-        except ValidationError:
+        except (ValidationError, GitHubResponseTooLarge):
             raise _unavailable() from None
         finally:
-            # Verification has no further use for this credential.
-            try:
-                self._request("DELETE", "/installation/token", bearer)
-            except ApiError:
-                # GitHub expires the repository-scoped credential if revocation fails.
-                pass
+            self.revoke_token(token)

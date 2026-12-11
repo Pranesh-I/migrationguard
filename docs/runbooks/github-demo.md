@@ -42,3 +42,11 @@ The corresponding `GET` returns the saved mapping. The API verifies the
 repository and branch using a short-lived token scoped to that repository and
 attempts to revoke the token once verification finishes. GitHub credentials
 stay in server secret storage.
+
+## Resolve pull request SQL
+
+The resolver checks the repository, target branch, selected snapshot, and expected head and base SHAs against the binding and GitHub. It paginates changed paths and checks the in-scope result against Git trees for the immutable head and merge base. It reads each eligible file by its head blob SHA, verifies its bytes, and returns the original UTF-8 text, its SHA-256, and the bundle SHA-256. The resolver uses GitHub API reads and treats SQL as data.
+
+Files under the configured SQL directory use a numeric filename prefix followed by a hyphen or underscore, such as `002-add-column.sql`. The resolver orders them numerically and sends duplicate version prefixes for review. Files outside the exact directory and non-SQL files count as skipped. A complete diff with no in-scope SQL returns `no_sql`.
+
+Forks, stale revisions, missing inputs, in-scope SQL removals or renames, unsupported Git objects, incomplete diffs, and oversized inputs return `review` with a reason and an empty bundle. A transient GitHub API failure remains retryable.
