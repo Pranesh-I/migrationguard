@@ -1,4 +1,6 @@
+from pathlib import Path
 from typing import Self
+from uuid import UUID
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -34,6 +36,9 @@ class Settings(BaseSettings):
     telemetry_rate_limit: int = Field(default=120, ge=1, le=1000)
     telemetry_rate_window_seconds: int = Field(default=60, ge=1, le=3600)
     runner_image_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    github_app_id: int | None = Field(default=None, gt=0)
+    github_private_key_file: Path | None = None
+    github_installation_organizations: dict[int, UUID] = Field(default_factory=dict)
 
     @field_validator("app_origin")
     @classmethod

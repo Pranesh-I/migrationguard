@@ -18,3 +18,19 @@ Use the tunnelâ€™s HTTPS URL with `/api/v1/webhooks/github` appended as the Appâ
 ## Record identifiers and store credentials
 
 Record the App ID, installation ID, and repository ID in the development setup record. Store the webhook secret and App private key in restricted local storage or the deployment secret store. Supply them to the relevant process via `GITHUB_WEBHOOK_SECRET` and `GITHUB_PRIVATE_KEY_FILE`. See the [credentials runbook](audit-and-secrets.md).
+
+## Bind the demo repository to an environment
+
+Configure the API process with `GITHUB_APP_ID` and `GITHUB_PRIVATE_KEY_FILE`. Set
+`GITHUB_INSTALLATION_ORGANIZATIONS` to a JSON object mapping each approved GitHub
+installation ID to its MigrationGuard organization UUID. This operator setting
+prevents an administrator in a different organization from claiming the installation.
+
+Sign in as an organization admin and select the approved snapshot as the
+environment baseline. Send a browser-authorized `PUT` to
+`/api/v1/environments/{environment_id}/github-binding` with the installation ID,
+repository ID, base branch, relative SQL directory, and baseline snapshot UUID.
+The corresponding `GET` returns the saved mapping. The API verifies the
+repository and branch using a short-lived token scoped to that repository and
+attempts to revoke the token once verification finishes. GitHub credentials
+stay in server secret storage.

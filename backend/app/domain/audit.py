@@ -34,6 +34,7 @@ class Action(StrEnum):
     SNAPSHOT_IMPORTED = "snapshot.imported"
     MIGRATION_UPLOADED = "migration.uploaded"
     BASELINE_SELECTED = "baseline.selected"
+    GITHUB_BINDING_SAVED = "github_binding.saved"
     TOKEN_ISSUED = "service_token.issued"
     TOKEN_ROTATED = "service_token.rotated"
     TOKEN_REVOKED = "service_token.revoked"
