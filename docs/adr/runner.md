@@ -57,7 +57,7 @@ The guest accepts four fixed commands. `serve` initializes an empty tmpfs and st
 
 ## Broker API
 
-Set `RUNNER_IMAGE_DIGEST` on the platform API and worker to the same trusted guest manifest digest to enable rehearsal. The broker uses that digest for the execution profile and the lease payload. It derives organization, project, and environment from the authenticated runner credential.
+After the [deployment audit](../runbooks/runner.md#audit-the-deployment-before-enabling-rehearsal) passes on the intended hosts, set `RUNNER_IMAGE_DIGEST` on the platform API and worker to the same trusted guest manifest digest to enable rehearsal. The broker uses that digest for the execution profile and the lease payload. It derives organization, project, and environment from the authenticated runner credential.
 
 | Method and route under `/api/v1/internal/runner` | Behavior |
 | --- | --- |

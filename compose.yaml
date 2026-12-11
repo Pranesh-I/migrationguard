@@ -96,7 +96,7 @@ services:
     logging: *logging
 
   platform-db:
-    image: postgres:16-alpine
+    build: ./infra/postgres
     environment:
       POSTGRES_DB: migrationguard
       POSTGRES_USER: migrationguard_admin
@@ -105,7 +105,6 @@ services:
       PLATFORM_MIGRATION_PASSWORD: "${PLATFORM_MIGRATION_PASSWORD:?Run python scripts/dev_env.py}"
     volumes:
       - platform-data:/var/lib/postgresql/data
-      - ./infra/postgres/10-platform-roles.sh:/docker-entrypoint-initdb.d/10-platform-roles.sh:ro
     networks: [platform]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "migrationguard_admin", "-d", "migrationguard"]

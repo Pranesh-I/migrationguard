@@ -24,6 +24,12 @@ from app.api.schemas.internal_runner import (
     SandboxResult,
 )
 from infra.deploy.rehearsal_guest import IMAGE_REFERENCE
+from tools.runner_controller.audit import (
+    AuditError,
+    audit_guest,
+    controller_slot,
+    verify_runner_engine,
+)
 from tools.runner_controller.cleanup import CleanupError, sweep_expired
 from tools.runner_controller.runtime import GuestDeadline, GuestError, run_guest
 
@@ -179,19 +185,25 @@ def main() -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
         config = Config.from_env()
-        wait_for_clean_runtime()
-        with broker_client(config) as client:
-            while True:
-                try:
-                    worked = run_once(client, config)
-                except (InvalidLease, httpx.HTTPError):
-                    logger.warning("Broker poll or result delivery did not complete")
-                    sleep(5)
-                    continue
-                if not worked:
-                    sleep(1)
+        with controller_slot():
+            verify_runner_engine()
+            wait_for_clean_runtime()
+            audit_guest(config.image)
+            logger.info("Runner startup controls passed")
+            with broker_client(config) as client:
+                while True:
+                    try:
+                        worked = run_once(client, config)
+                    except (InvalidLease, httpx.HTTPError):
+                        logger.warning("Broker poll or result delivery did not complete")
+                        sleep(5)
+                        continue
+                    if not worked:
+                        sleep(1)
     except KeyboardInterrupt:
         return 0
+    except AuditError as error:
+        logger.error("Runner disabled: %s", error)
     except CleanupError:
         logger.error("Guest cleanup could not be confirmed")
     except (KeyError, ValueError):

@@ -15,7 +15,7 @@ def docker_run_args(
         raise ValueError("use an immutable sha256 image reference")
     args = [
         "docker", "run", "--detach", "--rm", "--pull=never", "--network=none",
-        "--ipc=none", "--read-only", "--cap-drop=ALL",
+        "--ipc=none", "--cgroupns=private", "--read-only", "--cap-drop=ALL",
         "--security-opt=no-new-privileges=true", "--memory=512m", "--memory-swap=512m",
         "--cpus=1", "--pids-limit=128", "--tmpfs", DATA_TMPFS,
     ]
