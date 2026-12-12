@@ -113,6 +113,11 @@ class GitHubClient:
             "GET", path, token.token.get_secret_value(), max_bytes=max_bytes,
         ).content
 
+    def post(self, token: InstallationToken, path: str, *, payload: dict, max_bytes: int) -> bytes:
+        return self._request(
+            "POST", path, token.token.get_secret_value(), max_bytes=max_bytes, json=payload,
+        ).content
+
     def repository(self, token: InstallationToken, repository_id: int) -> Repository:
         try:
             repos = RepositoryList.model_validate_json(self.get(

@@ -24,7 +24,7 @@ class MigrationSummary(Output):
     project_id: UUID
     environment_id: UUID
     submitted_by: UUID
-    source: Literal["upload"]
+    source: Literal["upload", "github"]
     recipe_id: UUID | None
     sha256: str
     file_count: int

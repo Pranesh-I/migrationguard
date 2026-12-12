@@ -1431,7 +1431,10 @@
             "type": "string"
           },
           "source": {
-            "const": "upload",
+            "enum": [
+              "upload",
+              "github"
+            ],
             "title": "Source",
             "type": "string"
           },
@@ -1505,7 +1508,10 @@
             "type": "string"
           },
           "source": {
-            "const": "upload",
+            "enum": [
+              "upload",
+              "github"
+            ],
             "title": "Source",
             "type": "string"
           },

@@ -62,7 +62,7 @@ def current(db: Session, environment_id: UUID) -> GitHubBinding:
 def save(
     db: Session, environment: Environment, actor_id: UUID, payload: BindingInput,
 ) -> GitHubBinding:
-    values = payload.model_dump()
+    values = payload.model_dump() | {"approved_by": actor_id}
     row = db.get(GitHubBinding, environment.id)
     if row is None:
         row = GitHubBinding(

@@ -13,7 +13,7 @@ from app.db.models import GitHubDelivery, GitHubDeliveryOutbox
 from app.integrations.github.bindings import GitHubId
 
 _ACTIONS = {
-    "pull_request": frozenset({"opened", "reopened", "synchronize", "ready_for_review"}),
+    "pull_request": frozenset({"opened", "reopened", "synchronize", "ready_for_review", "closed"}),
     "check_run": frozenset({"rerequested"}),
 }
 Sha = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
@@ -56,6 +56,11 @@ class _PullRequestDelivery(_Envelope):
 
 class _CheckRunDelivery(_Envelope):
     check_run: _CheckRun
+    sender: "_Sender | None" = None
+
+
+class _Sender(BaseModel):
+    login: str = Field(pattern=r"^[a-zA-Z0-9-]{1,39}$")
 
 
 @dataclass(frozen=True)
@@ -95,9 +100,12 @@ def normalize(event: str, payload: dict, app_id: int | None) -> Delivery | None:
         check = check_delivery.check_run
         if check.app is None or check.app.id != app_id:
             return None
+        context = {"check_run_id": check.id, "head_sha": check.head_sha}
+        if check_delivery.sender is not None:
+            context["sender_login"] = check_delivery.sender.login
         return Delivery(
             check_delivery.installation.id, check_delivery.repository.id, event, action,
-            {"check_run_id": check.id, "head_sha": check.head_sha},
+            context,
         )
     except ValidationError:
         raise _invalid_payload() from None

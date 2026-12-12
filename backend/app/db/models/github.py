@@ -48,6 +48,9 @@ class GitHubBinding(CreatedAt, Base):
     base_branch: Mapped[str] = mapped_column(String(255))
     sql_directory: Mapped[str] = mapped_column(String(255))
     baseline_snapshot_id: Mapped[UUID]
+    approved_by: Mapped[UUID | None]
+    scan_page: Mapped[int] = mapped_column(server_default="1")
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GitHubDelivery(CreatedAt, Base):
@@ -79,3 +82,52 @@ class GitHubDeliveryOutbox(CreatedAt, Base):
 
     delivery_id: Mapped[UUID] = mapped_column(ForeignKey("github_deliveries.id"), primary_key=True)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GitHubPRRun(CreatedAt, Base):
+    __tablename__ = "github_pr_runs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "project_id", "environment_id", "baseline_snapshot_id"],
+            ["schema_snapshots.org_id", "schema_snapshots.project_id",
+             "schema_snapshots.environment_id", "schema_snapshots.id"],
+            name="fk_github_pr_runs_baseline_scope",
+        ),
+        CheckConstraint("generation > 0", name="generation"),
+        CheckConstraint(
+            "(outcome = 'scheduled' AND job_id IS NOT NULL AND reason IS NULL) OR "
+            "(outcome = 'no_sql' AND job_id IS NULL AND reason IS NULL) OR "
+            "(outcome = 'review' AND job_id IS NULL AND reason IS NOT NULL)",
+            name="outcome",
+        ),
+        UniqueConstraint("installation_id", "repository_id", "pull_number", "generation"),
+        Index(
+            "uq_github_pr_runs_active", "installation_id", "repository_id", "pull_number",
+            unique=True, postgresql_where=text("superseded_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
+    org_id: Mapped[UUID]
+    project_id: Mapped[UUID]
+    environment_id: Mapped[UUID]
+    baseline_snapshot_id: Mapped[UUID]
+    installation_id: Mapped[int] = mapped_column(BigInteger)
+    repository_id: Mapped[int] = mapped_column(BigInteger)
+    pull_number: Mapped[int] = mapped_column(BigInteger)
+    base_branch: Mapped[str] = mapped_column(String(255))
+    head_sha: Mapped[str] = mapped_column(String(40))
+    base_sha: Mapped[str] = mapped_column(String(40))
+    input_key: Mapped[str] = mapped_column(String(64))
+    generation: Mapped[int]
+    outcome: Mapped[str] = mapped_column(String(12))
+    reason: Mapped[str | None] = mapped_column(String(64))
+    job_id: Mapped[UUID | None] = mapped_column(ForeignKey("analysis_jobs.id"), unique=True)
+    request_id: Mapped[UUID | None] = mapped_column(ForeignKey("github_deliveries.id"), unique=True)
+    check_run_id: Mapped[int | None] = mapped_column(BigInteger)
+    check_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reconciled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"),
+    )
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

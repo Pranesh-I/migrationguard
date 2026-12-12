@@ -50,3 +50,26 @@ The resolver checks the repository, target branch, selected snapshot, and expect
 Files under the configured SQL directory use a numeric filename prefix followed by a hyphen or underscore, such as `002-add-column.sql`. The resolver orders them numerically and sends duplicate version prefixes for review. Files outside the exact directory and non-SQL files count as skipped. A complete diff with no in-scope SQL returns `no_sql`.
 
 Forks, stale revisions, missing inputs, in-scope SQL removals or renames, unsupported Git objects, incomplete diffs, and oversized inputs return `review` with a reason and an empty bundle. A transient GitHub API failure remains retryable.
+
+## Schedule and recover PR analysis
+
+Apply the platform migrations, configure the App ID and installation-to-organization
+mapping, and set `GITHUB_PRIVATE_KEY_SOURCE` to a restricted PEM file readable by
+the service. Enable the App's **Check run** webhook subscription for rerequests.
+Start the analysis dispatcher and worker along with the GitHub reconciler.
+
+```sh
+docker compose -f compose.yaml -f compose.github.yaml --profile jobs --profile github up -d worker dispatcher github-reconciler
+```
+
+The reconciler consumes signed inbox work and periodically paginates open PRs on
+mapped branches to recover missed deliveries. It reuses the existing analysis
+pipeline with the binding's approved baseline and records which admin authorized
+the binding. Reapprove a binding if its approving administrator loses access.
+
+A changed head, base, baseline, or analyzer revision gets a new generation.
+Older generations remain in history with a superseded timestamp. A rerequest
+requires the current App check and GitHub write access to the demo repository.
+GitHub input review reasons stay with the generation. A verified no-change
+generation publishes a successful compatibility check on the verified head and
+looks it up by external ID before creating it again.
