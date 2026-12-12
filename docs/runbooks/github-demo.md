@@ -94,3 +94,30 @@ check, it looks up the App's existing check for the head SHA and generation ID,
 including when GitHub accepted an earlier create request but the response was
 lost. If the PR revision or approved mapping changed, the reconciler retires the
 old entry and leaves the new generation to publish its own result.
+
+## Require the compatibility check on demo main
+
+GitHub returned HTTP 403 when creating the active ruleset on this private demo
+repository. The two live checks are visible, and automatic merge enforcement
+requires a supported plan. GitHub still reported the high-risk PR as mergeable.
+[GitHub branch protection availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+
+In the demo repository, open **Settings → Rules → Rulesets**. Create an active
+branch ruleset targeting `main` with an empty bypass list. Enable **Require
+status checks to pass**, require the branch to be up to date, and select
+**MigrationGuard / compatibility** from the installed demo GitHub App as the
+expected source. Verify that the rule applies to `main` after saving it.
+
+Use the [high-risk synthetic SQL PR](https://github.com/Pranesh-I/migrationguard-demo/pull/2)
+and the [safe docs-only PR](https://github.com/Pranesh-I/migrationguard-demo/pull/3)
+as controls. In each PR's **Checks** tab, confirm the App check is attached to
+the latest commit. The high-risk control should report failure and GitHub
+should block its merge with the active rule. The docs-only control should
+report success. Keep the controls open for comparison. The safe PR carries
+the demo README reviewer instructions.
+
+The live demo App published **Failure** for the high-risk control at
+`d95e71a` and **Success** for the docs-only control at `4bf26de`.
+Both results were verified against their latest PR heads. The checks used
+fixed summaries without SQL or credentials. Report access was verified in a
+disposable platform deployment. [High-risk check](https://github.com/Pranesh-I/migrationguard-demo/runs/150519771408) · [Safe check](https://github.com/Pranesh-I/migrationguard-demo/runs/150519824811)
