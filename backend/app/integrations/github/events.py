@@ -12,6 +12,7 @@ from app.core.settings import Settings
 from app.db.models import (
     Environment,
     GitHubBinding,
+    GitHubCheckOutbox,
     GitHubDelivery,
     GitHubPRRun,
     Membership,
@@ -56,9 +57,10 @@ def active_run(db: Session, installation: int, repo: int, number: int) -> GitHub
     return db.scalar(_stream(installation, repo, number).where(GitHubPRRun.superseded_at.is_(None)))
 
 
-def approved_scope(db: Session, settings: Settings, installation: int, repo: int, branch: str):
+def approved_scope(db: Session, settings: Settings, installation: int, repo: int, branch: str,
+                   *, lock: bool = False):
     org = settings.github_installation_organizations.get(installation)
-    return db.execute(
+    scope = (
         select(GitHubBinding, Environment)
         .join(Environment, Environment.id == GitHubBinding.environment_id)
         .join(Project, Project.id == GitHubBinding.project_id)
@@ -71,7 +73,10 @@ def approved_scope(db: Session, settings: Settings, installation: int, repo: int
             Project.archived_at.is_(None), Environment.archived_at.is_(None),
             Membership.role == "admin",
         )
-    ).one_or_none()
+    )
+    if lock:
+        scope = scope.with_for_update(of=(GitHubBinding, Environment, Project, Membership))
+    return db.execute(scope).one_or_none()
 
 
 def schedule_current(
@@ -143,6 +148,8 @@ def schedule_current(
         reconciled_at=now,
     )
     db.add(run)
+    db.flush()
+    db.add(GitHubCheckOutbox(run_id=run.id))
     return run
 
 

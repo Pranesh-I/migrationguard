@@ -126,8 +126,21 @@ class GitHubPRRun(CreatedAt, Base):
     job_id: Mapped[UUID | None] = mapped_column(ForeignKey("analysis_jobs.id"), unique=True)
     request_id: Mapped[UUID | None] = mapped_column(ForeignKey("github_deliveries.id"), unique=True)
     check_run_id: Mapped[int | None] = mapped_column(BigInteger)
-    check_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reconciled_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"),
     )
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GitHubCheckOutbox(CreatedAt, Base):
+    __tablename__ = "github_check_outbox"
+    __table_args__ = (
+        Index("ix_github_check_outbox_pending", "created_at", "run_id",
+              postgresql_where=text("processed_at IS NULL")),
+    )
+
+    run_id: Mapped[UUID] = mapped_column(
+        ForeignKey("github_pr_runs.id", ondelete="CASCADE"), primary_key=True,
+    )
+    retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -9,6 +9,7 @@ services:
     environment:
       DATABASE_URL: "postgresql+psycopg://migrationguard_runtime:${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
       GITHUB_APP_ID:
+      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${WEB_PORT:-8080}}"
       GITHUB_INSTALLATION_ORGANIZATIONS:
       GITHUB_PRIVATE_KEY_FILE: /run/secrets/github_app_key
     secrets: [github_app_key]

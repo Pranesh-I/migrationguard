@@ -110,7 +110,7 @@ class Repository:
             ))
         return permission.permission in {"write", "maintain", "admin"}
 
-    def no_sql_check(self, run_id: UUID, head: str) -> int:
+    def publish_check(self, run_id: UUID, head: str, output: dict) -> int:
         query = urlencode({"check_name": CHECK_NAME, "filter": "all", "per_page": 100})
         with self._response():
             for page in range(1, 11):
@@ -129,13 +129,9 @@ class Repository:
                 raise ApiError(503, "github_unavailable", "GitHub check list exceeds scan limit")
             item = Check.model_validate_json(self.github.post(
                 self.token, self.root + "/check-runs", max_bytes=_METADATA_LIMIT,
-                payload={
+                payload=output | {
                     "name": CHECK_NAME, "head_sha": head, "external_id": str(run_id),
-                    "status": "completed", "conclusion": "success",
-                    "output": {
-                        "title": "No in-scope SQL changes",
-                        "summary": "The verified pull request changes no configured SQL files.",
-                    },
+                    "status": "completed",
                 },
             ))
             if not item.belongs_to(self.github.app_id, run_id, head):

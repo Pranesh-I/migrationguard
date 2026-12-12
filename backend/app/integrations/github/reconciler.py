@@ -15,9 +15,8 @@ from app.core.errors import ApiError
 from app.core.settings import Settings, postgres_url
 from app.db.models import GitHubBinding, GitHubDelivery, GitHubDeliveryOutbox, GitHubPRRun
 from app.db.session import Database
-from app.integrations.github import events
+from app.integrations.github import checks, events
 from app.integrations.github.client import GitHubClient
-from app.integrations.github.pr_inputs import resolve_pr_inputs
 from app.integrations.github.repository import PAGE_SIZE, open_repository
 
 logger = logging.getLogger(__name__)
@@ -153,53 +152,6 @@ def reconcile_active_once(database: Database, settings: Settings, github: GitHub
         return True
 
 
-def publish_no_sql_once(database: Database, settings: Settings, github: GitHubClient) -> bool:
-    """Recover or create a successful check for a verified no-change generation."""
-    with database.session() as db:
-        now = _begin(db)
-        run = db.scalar(
-            select(GitHubPRRun)
-            .where(
-                GitHubPRRun.outcome == "no_sql", GitHubPRRun.superseded_at.is_(None),
-                GitHubPRRun.check_run_id.is_(None),
-                or_(GitHubPRRun.check_retry_at.is_(None), GitHubPRRun.check_retry_at <= now),
-            ).order_by(GitHubPRRun.created_at, GitHubPRRun.id).limit(1)
-        )
-        if run is None:
-            return False
-        installation, repo = run.installation_id, run.repository_id
-        events.lock_pr(db, installation, repo, run.pull_number)
-        db.refresh(run, with_for_update=True)
-        if run.superseded_at is not None or run.check_run_id is not None:
-            return True
-        scope = events.approved_scope(db, settings, installation, repo, run.base_branch)
-        if scope is None:
-            run.superseded_at = now
-            return True
-        binding, environment = scope
-        try:
-            with open_repository(github, installation, repo, checks="write") as remote:
-                pull = remote.pull(run.pull_number)
-                revision = pull.revision(installation, repo)
-                if (
-                    pull.state != "open" or events.input_key(binding, revision) != run.input_key
-                ):
-                    run.superseded_at = now
-                    return True
-                resolved = resolve_pr_inputs(
-                    github, binding, environment, revision, max_sql_bytes=settings.max_sql_bytes,
-                )
-                if resolved.status != "no_sql":
-                    run.check_retry_at = now + RETRY_DELAY
-                    return True
-                run.check_run_id = remote.no_sql_check(run.id, revision.head_sha)
-                run.check_retry_at = None
-        except ApiError as error:
-            run.check_retry_at = now + RETRY_DELAY
-            logger.info("github_no_sql_check_deferred run_id=%s code=%s", run.id, error.code)
-        return True
-
-
 def main() -> int:
     logging.basicConfig(level=logging.INFO)
     settings = Settings()
@@ -221,7 +173,7 @@ def main() -> int:
             while not stop.is_set():
                 try:
                     consume_once(database, settings, github)
-                    publish_no_sql_once(database, settings, github)
+                    checks.publish_once(database, settings, github)
                     if monotonic() >= next_scan:
                         reconcile_once(database, settings, github)
                         reconcile_active_once(database, settings, github)

@@ -70,6 +70,27 @@ the binding. Reapprove a binding if its approving administrator loses access.
 A changed head, base, baseline, or analyzer revision gets a new generation.
 Older generations remain in history with a superseded timestamp. A rerequest
 requires the current App check and GitHub write access to the demo repository.
-GitHub input review reasons stay with the generation. A verified no-change
-generation publishes a successful compatibility check on the verified head and
-looks it up by external ID before creating it again.
+
+## Publish and recover GitHub checks
+
+Apply the platform migrations and set `APP_ORIGIN` to the platform URL users
+can reach. The GitHub App needs **Checks: Read and write** on the mapped
+repository. The reconciler publishes **MigrationGuard / compatibility** on
+the verified PR head SHA when the analysis finishes.
+
+| MigrationGuard result | GitHub conclusion |
+| --- | --- |
+| PASS or verified no SQL changes | Success |
+| REVIEW or unverified SQL inputs | Action required |
+| BLOCK or analysis failure | Failure |
+
+The check uses a fixed summary. When a report exists, **Details** opens the
+tenant-scoped report endpoint, which requires a MigrationGuard session.
+Review reasons, SQL, and worker errors stay in MigrationGuard.
+
+Each PR generation records publication work in `github_check_outbox`. After a
+GitHub API error, the reconciler retries the outbox entry. Before creating the
+check, it looks up the App's existing check for the head SHA and generation ID,
+including when GitHub accepted an earlier create request but the response was
+lost. If the PR revision or approved mapping changed, the reconciler retires the
+old entry and leaves the new generation to publish its own result.
