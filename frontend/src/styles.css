@@ -1,7 +1,8 @@
 :root {
-  color: #132b38;
-  background: #f7f9fa;
+  color: #182e38;
+  background: #f5f7f5;
   font-family: system-ui, sans-serif;
+  line-height: 1.5;
 }
 
 body {
@@ -14,12 +15,13 @@ header {
   align-items: center;
   gap: 1rem 2rem;
   padding: 1rem 5vw;
-  background: #fff;
-  border-bottom: 1px solid #d8e2e7;
+  background: #152c33;
+  color: #fff;
 }
 
 .brand {
   font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 nav {
@@ -27,8 +29,13 @@ nav {
   gap: 1rem;
 }
 
+a {
+  color: #225f5b;
+  text-underline-offset: 0.2em;
+}
+
 nav a {
-  color: #225168;
+  color: #e2edeb;
   text-underline-offset: 0.25em;
 }
 
@@ -42,13 +49,114 @@ main {
   padding: 2rem 5vw;
 }
 
+h1, h2 {
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.auth-card {
+  max-width: 25rem;
+  margin: clamp(1rem, 6vh, 4rem) auto;
+  border: 1px solid #d7e1dd;
+  border-top: 4px solid #2c766e;
+  border-radius: 0.65rem;
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  background: #fff;
+}
+
+.auth-card h1 {
+  margin: 0 0 1.25rem;
+}
+
+.auth-form, .auth-form label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.auth-form {
+  gap: 1rem;
+}
+
+.auth-form label {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.auth-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #829691;
+  border-radius: 0.35rem;
+  font: inherit;
+  font-weight: normal;
+  color: inherit;
+  background: #fff;
+}
+
+.field-hint {
+  color: #526561;
+  font-size: 0.875rem;
+  font-weight: normal;
+}
+
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.2rem;
+  margin-top: 1.35rem;
+}
+
+.form-error {
+  margin: 0;
+  color: #922729;
+}
+
+.sign-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-left: auto;
+}
+
+.sign-out .form-error {
+  color: #ffd1d1;
+}
+
+.account-email {
+  overflow-wrap: anywhere;
+  color: #526561;
+}
+
+.organizations {
+  max-width: 40rem;
+}
+
+.organizations ul {
+  padding: 0;
+  list-style: none;
+}
+
+.organizations li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #d7e1dd;
+  background: #fff;
+}
+
 button {
   color: #fff;
-  background: #225168;
+  background: #225f5b;
   border: 0;
   border-radius: 0.4rem;
   padding: 0.65rem 1rem;
   font: inherit;
+  cursor: pointer;
 }
 
 button:disabled {
