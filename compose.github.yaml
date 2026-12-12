@@ -1,0 +1,27 @@
+# Optional GitHub scheduler. Keep the private key outside the checkout.
+services:
+  github-reconciler:
+    profiles: [github]
+    build:
+      context: ./backend
+      target: runtime
+    command: ["python", "-m", "app.integrations.github.reconciler"]
+    environment:
+      DATABASE_URL: "postgresql+psycopg://migrationguard_runtime:${PLATFORM_RUNTIME_PASSWORD:?Run python scripts/dev_env.py}@platform-db:5432/migrationguard"
+      GITHUB_APP_ID:
+      APP_ORIGIN: "${APP_ORIGIN:-http://localhost:${WEB_PORT:-8080}}"
+      GITHUB_INSTALLATION_ORGANIZATIONS:
+      GITHUB_PRIVATE_KEY_FILE: /run/secrets/github_app_key
+    secrets: [github_app_key]
+    depends_on:
+      platform-db:
+        condition: service_healthy
+    networks: [platform, github-outbound]
+    restart: on-failure
+
+secrets:
+  github_app_key:
+    file: "${GITHUB_PRIVATE_KEY_SOURCE:?Set a restricted GitHub App PEM path}"
+
+networks:
+  github-outbound:

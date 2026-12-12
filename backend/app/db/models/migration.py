@@ -58,7 +58,7 @@ class Migration(CreatedAt, Base):
         ),
         UniqueConstraint("org_id", "project_id", "environment_id", "id"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256"),
-        CheckConstraint("source = 'upload'", name="source"),
+        CheckConstraint("source IN ('upload', 'github')", name="source"),
         CheckConstraint(f"file_count BETWEEN 1 AND {MAX_MIGRATION_FILES}", name="file_count"),
         Index("ix_migrations_environment_history", "org_id", "project_id", "environment_id",
               "created_at", "id"),

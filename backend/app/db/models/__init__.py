@@ -1,4 +1,11 @@
 from app.db.models.audit import AuditEvent
+from app.db.models.github import (
+    GitHubBinding,
+    GitHubCheckOutbox,
+    GitHubDelivery,
+    GitHubDeliveryOutbox,
+    GitHubPRRun,
+)
 from app.db.models.identity import Invitation, Membership, Organization, User, UserSession
 from app.db.models.inventory import Deployment, Environment, Project, Service, ServiceToken
 from app.db.models.jobs import (
@@ -30,6 +37,11 @@ __all__ = [
     "DeclaredDependency",
     "Deployment",
     "Environment",
+    "GitHubBinding",
+    "GitHubCheckOutbox",
+    "GitHubDelivery",
+    "GitHubDeliveryOutbox",
+    "GitHubPRRun",
     "Invitation",
     "Membership",
     "Migration",
