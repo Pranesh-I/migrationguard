@@ -121,3 +121,5 @@ from the demo App. At `8b5a82c`, the high-risk PR failed and GitHub blocked its
 merge. At `ee17738`, the docs-only PR passed and GitHub reported a clean merge
 state. Both PRs remain open. The public checks used fixed summaries, and report
 access was verified in a disposable local platform. [High-risk check](https://github.com/Pranesh-I/migrationguard-public-demo/runs/150524553928) · [Safe check](https://github.com/Pranesh-I/migrationguard-public-demo/runs/150524601744)
+
+Reproduce the webhook, retry, and stale-result cases with the [GitHub failure matrix](github.md).
