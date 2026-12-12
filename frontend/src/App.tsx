@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { CredentialsScreen, InvitationScreen, RequireSession, SignOut } from './features/auth/screens'
 import { SessionProvider, useSession } from './features/auth/session'
+import { Projects } from './features/projects/Projects'
 import { Health } from './routes/Health'
 
 export function App() {
@@ -15,6 +16,7 @@ function AppRoutes() {
         <span className="brand">MigrationGuard</span>
         <nav aria-label="Main navigation">
           {session.status === 'ready' && <NavLink to="/" end>Overview</NavLink>}
+          {session.status === 'ready' && <NavLink to="/projects">Projects</NavLink>}
           <NavLink to="/health">Service health</NavLink>
         </nav>
         {session.status === 'ready' && <SignOut />}
@@ -23,6 +25,7 @@ function AppRoutes() {
         <Routes>
           <Route element={<RequireSession />}>
             <Route path="/" element={<Overview />} />
+            <Route path="/projects" element={<Projects />} />
           </Route>
           <Route path="/login" element={<CredentialsScreen key="login" />} />
           <Route path="/register" element={<CredentialsScreen key="register" register />} />
@@ -46,7 +49,7 @@ function Overview() {
       <h2 id="organizations-title">Organizations</h2>
       {memberships.length ? <ul>
         {memberships.map(({ org_id, org_slug, role }) => <li key={org_id}>
-          <strong>{org_slug}</strong>
+          <NavLink to={`/projects?org=${encodeURIComponent(org_slug)}`}>{org_slug}</NavLink>
           <span>{role}</span>
         </li>)}
       </ul> : <p>You do not have any organization memberships yet.</p>}
