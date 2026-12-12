@@ -97,27 +97,27 @@ old entry and leaves the new generation to publish its own result.
 
 ## Require the compatibility check on demo main
 
-GitHub returned HTTP 403 when creating the active ruleset on this private demo
-repository. The two live checks are visible, and automatic merge enforcement
-requires a supported plan. GitHub still reported the high-risk PR as mergeable.
+Use the separate [public synthetic demo](https://github.com/Pranesh-I/migrationguard-public-demo)
+for merge-gate verification on GitHub Free. The original demo stays private and
+continues to serve the private App setup examples above. GitHub returned HTTP 403
+when creating an active ruleset on the original private demo.
 [GitHub branch protection availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-In the demo repository, open **Settings → Rules → Rulesets**. Create an active
-branch ruleset targeting `main` with an empty bypass list. Enable **Require
-status checks to pass**, require the branch to be up to date, and select
-**MigrationGuard / compatibility** from the installed demo GitHub App as the
-expected source. Verify that the rule applies to `main` after saving it.
+In the App installation, add the public demo under **Only select repositories**.
+Keep the demo binding scoped to the public repository ID, its synthetic baseline,
+and its `migrations` directory. After the App publishes its first successful
+check, open **Settings → Rules → Rulesets** in the public demo. Create an active
+branch ruleset targeting `main` with an empty bypass list. Require up-to-date
+status checks and select **MigrationGuard / compatibility** from the installed
+App as the expected source.
 
-Use the [high-risk synthetic SQL PR](https://github.com/Pranesh-I/migrationguard-demo/pull/2)
-and the [safe docs-only PR](https://github.com/Pranesh-I/migrationguard-demo/pull/3)
-as controls. In each PR's **Checks** tab, confirm the App check is attached to
-the latest commit. The high-risk control should report failure and GitHub
-should block its merge with the active rule. The docs-only control should
-report success. Keep the controls open for comparison. The safe PR carries
-the demo README reviewer instructions.
+In each control PR's **Checks** tab, confirm the App check is attached to the
+latest commit. GitHub should report **Blocked** for the failed high-risk PR
+and **Clean** for the successful docs-only PR. The public demo README contains
+the reviewer instructions. [High-risk control](https://github.com/Pranesh-I/migrationguard-public-demo/pull/1) · [Safe control](https://github.com/Pranesh-I/migrationguard-public-demo/pull/2)
 
-The live demo App published **Failure** for the high-risk control at
-`d95e71a` and **Success** for the docs-only control at `4bf26de`.
-Both results were verified against their latest PR heads. The checks used
-fixed summaries without SQL or credentials. Report access was verified in a
-disposable platform deployment. [High-risk check](https://github.com/Pranesh-I/migrationguard-demo/runs/150519771408) · [Safe check](https://github.com/Pranesh-I/migrationguard-demo/runs/150519824811)
+The public demo ruleset `29348716` is active on `main` and requires the check
+from the demo App. At `8b5a82c`, the high-risk PR failed and GitHub blocked its
+merge. At `ee17738`, the docs-only PR passed and GitHub reported a clean merge
+state. Both PRs remain open. The public checks used fixed summaries, and report
+access was verified in a disposable local platform. [High-risk check](https://github.com/Pranesh-I/migrationguard-public-demo/runs/150524553928) · [Safe check](https://github.com/Pranesh-I/migrationguard-public-demo/runs/150524601744)
