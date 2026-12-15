@@ -77,6 +77,20 @@ def test_no_findings_still_require_a_successful_rehearsal(baseline):
     assert result.rehearsal == RehearsalStatus.SKIPPED
 
 
+def test_block_precedence_retains_all_review_reasons(baseline):
+    _, rules = _analyze(DROP_COLUMN, baseline)
+    rules = replace(rules, coverage=CoverageAssessment("UNKNOWN", ("stale_heartbeat",)))
+    result = evaluate_verdict(
+        rules, baseline_matches=False, projection_complete=False,
+        rehearsal=RehearsalStatus.FAILED,
+    )
+    assert result.verdict == Verdict.BLOCK
+    assert result.reasons == (
+        "high_or_critical_severity", "rehearsal_failed", "unknown_coverage",
+        "baseline_mismatch", "unsupported_change",
+    )
+
+
 def test_verdict_report_matches_golden_json(baseline):
     low_projection, low = _analyze(ADD_COLUMN, baseline)
     unknown = CoverageSummary(status="UNKNOWN", reasons=["stale_heartbeat"], versions=[])

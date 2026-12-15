@@ -6608,7 +6608,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Can-Rerun": {
+                "description": "Caller may rerun this job",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
           },
           "401": {
             "content": {
