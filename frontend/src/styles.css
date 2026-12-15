@@ -26,6 +26,7 @@ header {
 
 nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
 }
 
@@ -219,7 +220,12 @@ h1, h2 {
 
 .migration-upload fieldset {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
+}
+
+.migration-upload fieldset > label {
+  max-width: 100%;
 }
 
 .migration-upload fieldset > p, .migration-files {

@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client'
 
 type LoadState<T> = { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; data: T }
 
+// oxlint-disable-next-line react/only-export-components -- Shared data hook for the inventory views below.
 export function useInventoryData<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -42,6 +43,7 @@ export function DataView<T>({ state, retry, label, children }: {
   return children(state.data)
 }
 
+// oxlint-disable-next-line react/only-export-components -- Shared action state for InventoryForm and ActionFeedback.
 export function useInventoryAction() {
   const running = useRef(false)
   const [pending, setPending] = useState(false)

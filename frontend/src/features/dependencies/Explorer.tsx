@@ -8,6 +8,7 @@ import { DataView, useInventoryData } from '../projects/data'
 
 type Scope = { org: string; project: string; environment: string }
 
+// oxlint-disable-next-line react/only-export-components -- Shared URL builder for the explorer's inbound links.
 export function dependencyHref(scope: Scope, filters: EvidenceFilters = {}) {
   const query = new URLSearchParams(scope)
   for (const [key, value] of Object.entries(filters)) {

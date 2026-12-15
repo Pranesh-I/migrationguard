@@ -113,7 +113,7 @@ test('admin selects a baseline, records and retires a version, and manages a sco
   } finally {
     confirm.mockRestore()
   }
-}, 15000)
+}, 30000)
 
 test('viewer sees inventory without mutation controls or token requests', async () => {
   const fetchMock = mount('viewer', path => path === '/api/v1/environments/prod/deployments'

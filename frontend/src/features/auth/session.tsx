@@ -83,6 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// oxlint-disable-next-line react/only-export-components -- Keep the session hook with its private context provider.
 export function useSession() {
   const context = useContext(Context)
   if (context === null) throw new Error('Session provider is missing')

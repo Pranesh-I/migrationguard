@@ -80,7 +80,7 @@ test('uploads ordered files, replays a rate-limited analysis, polls, and opens t
   expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests')
   await user.click(screen.getByRole('button', { name: 'Retry analysis' }))
   expect(await screen.findByText('Running')).toBeVisible()
-  expect(await screen.findByText('PASS', {}, { timeout: 3500 })).toBeVisible()
+  expect(await screen.findByText('PASS')).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Analysis report' })).toBeVisible()
   expect(uploads).toBe(1)
   expect(keys).toEqual([expect.any(String), keys[0]])

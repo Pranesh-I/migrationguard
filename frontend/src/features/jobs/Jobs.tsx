@@ -85,7 +85,10 @@ function JobPage({ id, follow }: { id: string; follow: boolean }) {
           setWatch({ message: 'Status checks are rate limited. Waiting to check again.', retry: false })
           schedule(retryDelay(error.retryAfter), true)
         } else {
-          setWatch({ message: jobRequestMessage(error, 'Could not check the job status.'), retry: true, error: true })
+          const message = error instanceof ApiError && error.status === 422
+            ? 'Check the job link and try again.'
+            : jobRequestMessage(error, 'Could not check the job status.')
+          setWatch({ message, retry: true, error: true })
         }
       }
     }
