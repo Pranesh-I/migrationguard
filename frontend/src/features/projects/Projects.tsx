@@ -1,13 +1,14 @@
 import { useCallback } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { inventory } from '../../api/inventory'
 import type { Environment, Project, Snapshot } from '../../api/inventory'
 import { useSession } from '../auth/session'
+import { DependencyExplorer, dependencyHref } from '../dependencies/Explorer'
 import { Tokens } from '../services/Tokens'
 import { Versions } from '../services/Versions'
 import { ActionFeedback, DataView, InventoryForm, slugPattern, useInventoryAction, useInventoryData } from './data'
 
-export function Projects() {
+export function Projects({ explore = false }: { explore?: boolean }) {
   const { session } = useSession()
   const [params, setParams] = useSearchParams()
   if (session.status !== 'ready') return null
@@ -16,8 +17,8 @@ export function Projects() {
   const org = requested === null ? memberships[0] : memberships.find(row => row.org_slug === requested)
 
   return <div className="inventory-page">
-    <h1>Projects and environments</h1>
-    {org && org.role !== 'admin' && <p className="field-hint">Inventory is read-only for your role.</p>}
+    <h1>{explore ? 'Dependency explorer' : 'Projects and environments'}</h1>
+    {!explore && org && org.role !== 'admin' && <p className="field-hint">Inventory is read-only for your role.</p>}
     {memberships.length === 0 ? <p>You do not have any organization memberships yet.</p> :
       <div className="scope-selection">
         <label>Organization <select value={org?.org_slug ?? ''}
@@ -25,7 +26,8 @@ export function Projects() {
           <option value="" disabled>Select an organization</option>
           {memberships.map(row => <option key={row.org_id} value={row.org_slug}>{row.org_slug}</option>)}
         </select></label>
-        {org ? <OrganizationProjects key={org.org_id + org.role} org={org.org_slug} canManage={org.role === 'admin'} />
+        {org ? <OrganizationProjects key={org.org_id + org.role} org={org.org_slug} explore={explore}
+          canManage={!explore && org.role === 'admin'} />
           : <p role="status">Choose an organization you belong to.</p>}
       </div>}
   </div>
@@ -35,7 +37,7 @@ function useProjects(org: string) {
   return useInventoryData(useCallback((signal: AbortSignal) => inventory.projects(org, signal), [org]))
 }
 
-function OrganizationProjects({ org, canManage }: { org: string; canManage: boolean }) {
+function OrganizationProjects({ org, canManage, explore }: { org: string; canManage: boolean; explore: boolean }) {
   const [params, setParams] = useSearchParams()
   const projects = useProjects(org)
   return <DataView {...projects} label="projects">{rows => {
@@ -57,12 +59,14 @@ function OrganizationProjects({ org, canManage }: { org: string; canManage: bool
           <label>Project slug <input name="slug" maxLength={63} pattern={slugPattern} required /></label>
         </InventoryForm>
       </details>}
-      {current && <ProjectEnvironments key={current.id} org={org} project={current} canManage={canManage} />}
+      {current && <ProjectEnvironments key={current.id} org={org} project={current} canManage={canManage} explore={explore} />}
     </>
   }}</DataView>
 }
 
-function ProjectEnvironments({ org, project, canManage }: { org: string; project: Project; canManage: boolean }) {
+function ProjectEnvironments({ org, project, canManage, explore }: {
+  org: string; project: Project; canManage: boolean; explore: boolean
+}) {
   const [params, setParams] = useSearchParams()
   const environments = useInventoryData(useCallback(
     (signal: AbortSignal) => inventory.environments(project.id, signal), [project.id],
@@ -92,14 +96,16 @@ function ProjectEnvironments({ org, project, canManage }: { org: string; project
           <label>Allowed schemas (one per line) <textarea name="schemas" rows={2} defaultValue="public" /></label>
         </InventoryForm>
       </details>}
-      {current && <EnvironmentWorkspace key={current.id} projectId={project.id} environment={current}
-        canManage={canManage} reloadEnvironment={environments.reload} />}
+      {current && (explore ? <DependencyExplorer key={current.id + params.toString()} name={current.name}
+        scope={{ org, project: project.id, environment: current.id }} />
+        : <EnvironmentWorkspace key={current.id} org={org} projectId={project.id} environment={current}
+          canManage={canManage} reloadEnvironment={environments.reload} />)}
     </>
   }}</DataView>
 }
 
-function EnvironmentWorkspace({ projectId, environment, canManage, reloadEnvironment }: {
-  projectId: string; environment: Environment; canManage: boolean; reloadEnvironment: () => void
+function EnvironmentWorkspace({ org, projectId, environment, canManage, reloadEnvironment }: {
+  org: string; projectId: string; environment: Environment; canManage: boolean; reloadEnvironment: () => void
 }) {
   const environmentId = environment.id
   const details = useInventoryData(useCallback(async (signal: AbortSignal) => {
@@ -112,6 +118,7 @@ function EnvironmentWorkspace({ projectId, environment, canManage, reloadEnviron
 
   return <section className="environment-workspace" aria-labelledby="environment-title">
     <h2 id="environment-title">{environment.name}</h2>
+    <Link to={dependencyHref({ org, project: projectId, environment: environment.id })}>Explore dependencies</Link>
     <dl className="environment-metadata">
       <div><dt>Target key</dt><dd>{environment.target_key}</dd></div>
       <div><dt>Allowed schemas</dt><dd>{environment.allowed_schemas.join(', ') || 'None configured'}</dd></div>

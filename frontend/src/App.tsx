@@ -17,6 +17,7 @@ function AppRoutes() {
         <nav aria-label="Main navigation">
           {session.status === 'ready' && <NavLink to="/" end>Overview</NavLink>}
           {session.status === 'ready' && <NavLink to="/projects">Projects</NavLink>}
+          {session.status === 'ready' && <NavLink to="/dependencies">Dependencies</NavLink>}
           <NavLink to="/health">Service health</NavLink>
         </nav>
         {session.status === 'ready' && <SignOut />}
@@ -26,6 +27,7 @@ function AppRoutes() {
           <Route element={<RequireSession />}>
             <Route path="/" element={<Overview />} />
             <Route path="/projects" element={<Projects />} />
+            <Route path="/dependencies" element={<Projects explore />} />
           </Route>
           <Route path="/login" element={<CredentialsScreen key="login" />} />
           <Route path="/register" element={<CredentialsScreen key="register" register />} />
