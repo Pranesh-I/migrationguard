@@ -45,7 +45,7 @@ def test_populated_revision_0009_upgrades_and_finishes_existing_job():
                     input_key="e" * 64, idempotency_key="prior-release",
                 ).returning(AnalysisJob.id))
                 add(db, OutboxEvent(job_id=job, kind="ANALYSIS_QUEUED"))
-                frozen_id, fingerprint = frozen.id, frozen.sha256
+                frozen_id, fingerprint, evidence = frozen.id, frozen.sha256, frozen.evidence
                 org_id = org.id
             # Match production bootstrap's grants for tables created by the migrator.
             dsn = platform.migration.set(drivername="postgresql").render_as_string(
@@ -75,6 +75,11 @@ def test_populated_revision_0009_upgrades_and_finishes_existing_job():
                 assert db.scalar(text(
                     "SELECT sha256 FROM analysis_evidence_snapshots WHERE id=:id"
                 ), {"id": frozen_id}) == fingerprint
+                assert db.scalar(text(
+                    "SELECT evidence FROM analysis_evidence_snapshots WHERE id=:id"
+                ), {"id": frozen_id}) == evidence
+                event = db.scalars(select(OutboxEvent).where(OutboxEvent.job_id == job)).one()
+                assert (event.kind, event.sequence, event.sent_at) == ("ANALYSIS_QUEUED", 0, None)
                 assert db.execute(text("SELECT count(*) FROM github_check_outbox")).scalar() == 0
             with closing(Database(platform.runtime)) as database:
                 assert process_job(database, job)
