@@ -20,7 +20,7 @@ class TestPlatform:
 
 
 @contextmanager
-def disposable_platform_database():
+def disposable_platform_database(*, revision="head"):
     admin = os.getenv("TEST_DATABASE_ADMIN_URL")
     if not admin:
         pytest.fail("TEST_DATABASE_ADMIN_URL is required for integration tests")
@@ -60,7 +60,7 @@ def disposable_platform_database():
             )
             config = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
             config.attributes["database_url"] = users.migration
-            command.upgrade(config, "head")
+            command.upgrade(config, revision)
             migration_dsn = users.migration.set(drivername="postgresql").render_as_string(
                 hide_password=False
             )

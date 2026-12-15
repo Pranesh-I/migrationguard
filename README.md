@@ -1,6 +1,6 @@
 # MigrationGuard
 
-MigrationGuard evaluates proposed PostgreSQL migrations against a schema baseline and the database dependencies observed from active service versions. Its planned workflow combines SQL analysis, rehearsals on synthetic data, and pull request checks.
+MigrationGuard evaluates proposed PostgreSQL migrations against a schema baseline and the database dependencies observed from active service versions. Its dashboard supports inventory, evidence exploration, migration submission, job tracking and authenticated reports. A separately audited runner performs synthetic rehearsals, and the configured GitHub App publishes pull request checks.
 
 ## Local development
 
@@ -60,7 +60,7 @@ A successful run prints a `BLOCK` report ID with User `user-v1` and Order `order
 
 ## Analysis milestone: supported operations and coverage gaps
 
-The demo above covers the baseline, static analysis and durable jobs from start to finish. Rehearsal, the GitHub check and the dashboard come in later phases. [Report contract `report-v1`](docs/report-contract.md) describes the report format, and the [staged rename](demo/shopsphere/README.md#staged-rename-expand-and-contract) shows the safe alternative to a destructive change.
+The demo above covers the baseline, static analysis and durable jobs from start to finish. Use the dashboard for the same inventory, upload and report workflow. Rehearsal requires the separately audited runner and GitHub publication requires an installed App and approved binding. [Report contract `report-v1`](docs/report-contract.md) describes the report format, and the [staged rename](demo/shopsphere/README.md#staged-rename-expand-and-contract) shows the safe alternative to a destructive change.
 
 ### Supported operations
 
@@ -88,12 +88,111 @@ Any other statement becomes a MEDIUM `schema.unsupported_operation` finding with
 
 ### Coverage gaps
 
-- **No rehearsal yet.** The worker has no rehearsal runner until the Rehearsal phase (tasks 052–060), so every report shows `rehearsal: SKIPPED`. HIGH findings still BLOCK, but no report can PASS yet. Low-risk changes report REVIEW with `rehearsal_skipped`.
+- **Rehearsal requires deployment verification.** With no audited runner digest configured, reports show `rehearsal: SKIPPED`. HIGH findings still BLOCK and low-risk changes report REVIEW with `rehearsal_skipped`. Enable a digest only after the [runner deployment audit](docs/runbooks/runner.md) passes.
 - **Only instrumented reads are observed.** Evidence comes from the SQLAlchemy adapter and from declared dependencies. Other database clients, ad hoc scripts, batch jobs, and views, functions or triggers inside the database are not observed. Declare them with an expiry and provenance.
 - **Some queries cannot be attributed.** Queries the adapter cannot resolve are counted, not guessed. This includes ambiguous or unknown columns, unproven `search_path`, views and partitions, and oversized templates. Any such query makes coverage `UNKNOWN` with `unresolved_queries`. Dropped observations, missing or stale heartbeats, snapshot mismatches, missing inventory or baseline, and cutoff overlaps also make coverage `UNKNOWN`.
 - **A missing observation is evidence only with full coverage.** "Not observed" counts only when coverage is `OBSERVED`. With `UNKNOWN` coverage, a change that would otherwise be low risk is REVIEW.
 - **No `search_path` resolution.** Snapshots carry no verified `search_path`, so unqualified names in migrations are resolved conservatively. Schema-qualify objects in migration files.
 - **Out of scope for v1:** other database engines and SQL dialects, live database connections, source-code scanning, and database log ingestion.
+
+## Release-candidate verification
+
+Task 078 runs the same checks locally and on a PR to protected `main`. Use a
+clean clone of the candidate branch, Python 3.12, Node 24 and Linux Docker.
+Keep the development stack's unique credentials in its ignored `.env` file.
+Use a unique Compose project name and port for the clone so its database and
+networks are isolated from existing development work.
+
+```sh
+git clone --branch phase/dashboard-verification-second-half https://github.com/Pranesh-I/migrationguard.git migrationguard-rc
+cd migrationguard-rc
+python scripts/dev_env.py --port 18078
+docker compose -p migrationguard-rc config --quiet
+docker compose -p migrationguard-rc up --build -d --wait
+docker compose -p migrationguard-rc run --rm migrate
+docker compose -p migrationguard-rc up -d --build dispatcher
+python scripts/demo-api.py --origin http://localhost:18078
+```
+
+On a network with inspected HTTPS, use the documented `MIGRATIONGUARD_BUILD_CA`
+setting and both Compose files for every command. The development override covers
+API, worker, dispatcher, migrations, tests and collector builds. After the demo,
+run these backend checks from the root against that isolated stack:
+
+```sh
+docker compose -p migrationguard-rc run --rm --build tests python -m pip check
+docker compose -p migrationguard-rc run --rm tests python -m ruff check .
+docker compose -p migrationguard-rc run --rm tests python -m pytest -p no:cacheprovider -m "unit and not contract"
+docker compose -p migrationguard-rc run --rm tests python -m pytest -p no:cacheprovider -m "contract and not integration"
+docker compose -p migrationguard-rc run --rm tests python -m pytest -p no:cacheprovider -m integration
+```
+
+The integration selection includes
+`test_populated_revision_0009_upgrades_and_finishes_existing_job`: it creates a
+database at revision `0009_analysis_jobs`, persists tenant inventory, immutable
+analysis evidence, a queued job and its outbox event, upgrades through the current
+head twice, verifies data and runtime grants, then completes the original job
+exactly once. It uses a disposable database and never downgrades the live stack.
+
+For the remaining local checks, install the locked backend development environment
+and run the following from the repository root:
+
+```sh
+python -m ruff check --line-length 100 --target-version py312 --select E,F,I tools/sqlalchemy_adapter
+python -m ruff check --config backend/pyproject.toml scripts/security-scan.py scripts/tests
+python -m pytest -c backend/pyproject.toml scripts/tests
+python -m pytest tools/sqlalchemy_adapter/tests
+cd frontend
+npm ci
+npm run lint
+npm test
+npm run build
+```
+
+Run `npm run test:browser` from `frontend/` with `TEST_DATABASE_ADMIN_URL` and
+`TEST_REDIS_URL` pointing to disposable PostgreSQL/Redis services, and install
+Chromium first with `npx playwright install chromium`. The browser fixture creates
+its own application database. CI supplies these services directly. Do not publish
+the platform database just to run browser tests. See
+[`ci.yml`](.github/workflows/ci.yml) for the exact Linux commands and environment.
+
+Build the runtime images and verify the real guest:
+
+```sh
+docker build --target runtime -t migrationguard/backend:rc backend
+docker build -f frontend/Dockerfile -t migrationguard/web:rc .
+docker build --iidfile /tmp/migrationguard-guest.iid tools/runner_controller/guest
+python tools/runner_controller/guest/smoke.py "$(cat /tmp/migrationguard-guest.iid)"
+TEST_REHEARSAL_IMAGE="$(cat /tmp/migrationguard-guest.iid)" PYTHONPATH=backend:. python -m pytest tools/runner_controller/tests
+python scripts/security-scan.py
+```
+
+Use Docker's existing build-CA secret option where necessary. The last two shell
+commands use POSIX syntax; in PowerShell set the corresponding environment
+variables with `$env:` and read the image ID with `Get-Content`. The
+[security runbook](docs/runbooks/security-checks.md) explains reviewed findings,
+and the [performance runbook](docs/runbooks/performance.md) covers operational
+measurements.
+
+Retain sanitized results only: command/check name, commit SHA, duration, exit
+status, test counts, image IDs, migration revisions and CI run/PR links. Keep raw
+local failure logs private; omit environment dumps, credentials, request bodies,
+DSNs and SQL from shared evidence. Security artifacts are already redacted. CI
+failure artifacts contain only the bounded integration status summary.
+
+All five required checks (`backend`, `integration`, `frontend`, `images`,
+`security`) must pass on the candidate PR. Main's active ruleset requires the PR,
+up-to-date checks and resolved conversations, blocks deletion and force pushes,
+and permits **merge commits only**. Choose **Create a merge commit** to preserve
+the individual task commits. A PR is not a released candidate on main until that
+merge succeeds. Keep the new guest digest disabled on a deployment until its
+dedicated runner audit passes.
+
+Stop only this verification stack after use:
+
+```sh
+docker compose -p migrationguard-rc --profile demo --profile jobs down
+```
 
 ## Repository layout
 
