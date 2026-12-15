@@ -6,6 +6,12 @@ services:
   api:
     build:
       secrets: [build_ca]
+  worker:
+    build:
+      secrets: [build_ca]
+  dispatcher:
+    build:
+      secrets: [build_ca]
   migrate:
     build:
       secrets: [build_ca]

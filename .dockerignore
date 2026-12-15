@@ -1,4 +1,5 @@
 .git/
+.security-results/
 .env
 .env.*
 **/.env

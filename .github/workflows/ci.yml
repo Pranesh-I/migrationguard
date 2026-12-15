@@ -14,6 +14,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Scan locked dependencies, runtime images and Git history
+        run: python scripts/security-scan.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: security-reports
+          path: .security-results/*.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
   backend:
     name: backend
     runs-on: ubuntu-latest
@@ -37,6 +62,9 @@ jobs:
         working-directory: .
       - run: python -m pytest -m "unit and not contract"
       - run: python -m pytest -m "contract and not integration"
+      - run: python -m pytest -c pyproject.toml ../scripts/tests
+      - run: python -m ruff check --config backend/pyproject.toml scripts/security-scan.py scripts/tests
+        working-directory: .
 
   integration:
     name: integration
