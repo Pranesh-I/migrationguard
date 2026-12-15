@@ -444,7 +444,8 @@ def test_check_outbox_recovers_5xx_and_fences_stale_base(scheduling, client, mon
         assert db.get(GitHubPRRun, current.id).check_run_id == 500
         report = db.scalar(select(AnalysisReport).where(AnalysisReport.job_id == current.job_id))
         route = f"/api/v1/reports/{report.id}"
-        assert posts[-1]["details_url"] == str(settings.app_origin).rstrip("/") + route
+        dashboard_url = f"{str(settings.app_origin).rstrip('/')}/reports/{report.id}"
+        assert posts[-1]["details_url"] == dashboard_url
         assert set(posts[-1]["output"]) == {"title", "summary"}
         assert "ALTER TABLE" not in json.dumps(posts[-1])
     assert client.get(route).status_code == 200

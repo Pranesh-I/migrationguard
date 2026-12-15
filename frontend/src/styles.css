@@ -234,6 +234,14 @@ h1, h2 {
   overflow-wrap: anywhere;
 }
 
+.report-finding code {
+  overflow-wrap: anywhere;
+}
+
+.report-operation {
+  text-transform: capitalize;
+}
+
 .secondary-button {
   padding: 0.45rem 0.65rem;
   background: #e8f2ef;

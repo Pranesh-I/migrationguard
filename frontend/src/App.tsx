@@ -2,7 +2,8 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import { CredentialsScreen, InvitationScreen, RequireSession, SignOut } from './features/auth/screens'
 import { SessionProvider, useSession } from './features/auth/session'
 import { Projects } from './features/projects/Projects'
-import { JobRoute, ReportRoute } from './features/jobs/Jobs'
+import { JobRoute } from './features/jobs/Jobs'
+import { ReportRoute } from './features/reports/Report'
 import { Health } from './routes/Health'
 
 export function App() {

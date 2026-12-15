@@ -139,24 +139,3 @@ function JobPage({ id, follow }: { id: string; follow: boolean }) {
     }}>Retry status check</button>}
   </div>
 }
-
-export function ReportRoute() {
-  const { reportId } = useParams()
-  return reportId && <ReportPage key={reportId} id={reportId} />
-}
-
-function ReportPage({ id }: { id: string }) {
-  const load = useCallback((signal: AbortSignal) => jobs.report(id, signal), [id])
-  const report = useInventoryData(load)
-  return <div className="inventory-page">
-    <h1>Analysis report</h1>
-    <DataView {...report} label="report">{row => <>
-      <Link to={jobHref(row.job_id)}>Back to analysis job</Link>
-      <dl className="environment-metadata">
-        <div><dt>Verdict</dt><dd>{row.verdict}</dd></div>
-        <div><dt>Highest severity</dt><dd>{row.max_severity}</dd></div>
-        <div><dt>Rehearsal</dt><dd>{row.rehearsal}</dd></div>
-      </dl>
-    </>}</DataView>
-  </div>
-}

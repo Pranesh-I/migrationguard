@@ -14,7 +14,6 @@ export type Job = {
 }
 type JobDetail = Job & { can_rerun: boolean }
 type Accepted = { job_id: string }
-type Report = { job_id: string; verdict: string; max_severity: string; rehearsal: string }
 
 const segment = encodeURIComponent
 
@@ -37,7 +36,6 @@ export const jobs = {
   },
   rerun: (id: string, signal: AbortSignal) =>
     apiRequest<Accepted>(`/jobs/${segment(id)}/rerun`, { method: 'POST', signal }),
-  report: (id: string, signal: AbortSignal) => apiRequest<Report>(`/reports/${segment(id)}`, { signal }),
 }
 
 export const jobHref = (id: string) => `/jobs/${segment(id)}`

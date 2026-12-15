@@ -64,7 +64,11 @@ test('uploads ordered files, replays a rate-limited analysis, polls, and opens t
         return jobResponse(polls === 1 ? { ...job, state: 'RUNNING', can_rerun: false } :
           { ...job, state: 'COMPLETED', report_id: 'report-1', can_rerun: true })
       case '/reports/report-1':
-        return Response.json({ job_id: 'job-1', verdict: 'ALLOW', max_severity: 'LOW', rehearsal: 'NOT_RUN' })
+        return Response.json({
+          report_format: 'report-v1', job_id: 'job-1', created_at: time, verdict: 'PASS',
+          max_severity: 'LOW', rehearsal: 'PASSED', coverage: 'OBSERVED', coverage_reasons: [],
+          verdict_reasons: [], findings: [],
+        })
       default: throw new Error(`Unexpected request ${path}`)
     }
   })
@@ -76,7 +80,7 @@ test('uploads ordered files, replays a rate-limited analysis, polls, and opens t
   expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests')
   await user.click(screen.getByRole('button', { name: 'Retry analysis' }))
   expect(await screen.findByText('Running')).toBeVisible()
-  expect(await screen.findByText('ALLOW', {}, { timeout: 3500 })).toBeVisible()
+  expect(await screen.findByText('PASS', {}, { timeout: 3500 })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Analysis report' })).toBeVisible()
   expect(uploads).toBe(1)
   expect(keys).toEqual([expect.any(String), keys[0]])

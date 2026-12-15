@@ -55,7 +55,7 @@ def test_terminal_verdict_has_only_fixed_summary_and_authenticated_link(verdict,
     report = SimpleNamespace(id=uuid4(), verdict=verdict, verdict_reasons=["private SQL"])
     output = _output(run, job, report, "https://demo.example/")
     assert output["conclusion"] == conclusion
-    assert output["details_url"] == f"https://demo.example/api/v1/reports/{report.id}"
+    assert output["details_url"] == f"https://demo.example/reports/{report.id}"
     assert "private SQL" not in str(output)
 
 
