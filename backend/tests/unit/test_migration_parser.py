@@ -193,3 +193,22 @@ def test_parser_requires_file_sequence_and_matching_digest(baseline):
     corrupt.sql_text = "DROP TABLE public.other;"
     with pytest.raises(ValueError, match="hash does not match"):
         project_migration([corrupt], baseline)
+
+
+@pytest.mark.parametrize("statement", [
+    "TRUNCATE TABLE public.users;",
+    "GRANT SELECT ON public.users TO PUBLIC;",
+    "COMMENT ON TABLE public.users IS 'private-literal';",
+    "DO $$ BEGIN RAISE NOTICE 'private-literal'; END $$;",
+])
+def test_unsupported_nodes_block_later_projection_without_echoing_sql(baseline, statement):
+    result = project_migration([
+        _file(statement, path="first.sql"),
+        _file("ALTER TABLE public.users DROP COLUMN email;", path="second.sql", sequence=2),
+    ], baseline)
+    assert not result.complete
+    assert all(operation.status == "unknown" for operation in result.operations)
+    assert result.operations[-1].reason == "prior_state_unknown"
+    assert result.operations[-1].source.path == "second.sql"
+    assert "private-literal" not in repr(result)
+    assert [column.name for column in result.tables[-1].columns] == ["id", "email"]

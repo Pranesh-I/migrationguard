@@ -35,7 +35,7 @@ def _output(run: GitHubPRRun, job: AnalysisJob | None, report: AnalysisReport | 
     elif job.state == "COMPLETED" and report is not None:
         conclusion, summary = _VERDICTS[report.verdict]
         title = f"Compatibility verdict: {report.verdict}"
-        details_url = f"{origin.rstrip('/')}/api/v1/reports/{report.id}"
+        details_url = f"{origin.rstrip('/')}/reports/{report.id}"
     else:
         conclusion, title = "failure", "Compatibility analysis unavailable"
         summary = "MigrationGuard did not produce a report. Request a new analysis to try again."

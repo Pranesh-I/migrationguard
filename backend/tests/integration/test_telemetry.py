@@ -115,6 +115,45 @@ def test_token_management_cannot_cross_scope_and_retargeting_invalidates_token(
     assert client.delete(path, headers=browser_headers(client)).status_code == 204
 
 
+def test_admin_lists_only_scoped_token_metadata_without_credentials(client, tenants):
+    home, foreign = tenants
+    use_session(client, foreign.admin["token"])
+    foreign_token = issue(client, foreign.inventory).json()
+    use_session(client, home.admin["token"])
+    first = issue(client, home.inventory).json()
+    second = issue(client, home.inventory).json()
+    assert client.delete(
+        f"{API}/telemetry-tokens/{first['id']}", headers=browser_headers(client),
+    ).status_code == 204
+
+    path = f"{API}/environments/{home.inventory.environment_id}/telemetry-tokens"
+    response = client.get(path, params={"limit": 1})
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    page = response.json()
+    assert page["next_cursor"]
+    next_page = client.get(path, params={"limit": 1, "cursor": page["next_cursor"]})
+    assert next_page.status_code == 200
+    assert next_page.json()["next_cursor"] is None
+    by_id = {item["id"]: item for item in page["items"] + next_page.json()["items"]}
+    assert set(by_id) == {first["id"], second["id"]}
+    assert by_id[first["id"]]["revoked_at"] is not None
+    assert by_id[second["id"]]["revoked_at"] is None
+    for item in by_id.values():
+        assert set(item) == {
+            "id", "environment_id", "service_id", "target_key", "created_at", "revoked_at",
+        }
+        assert item["environment_id"] == home.inventory.environment_id
+    assert all(token["token"] not in response.text + next_page.text
+               for token in (first, second, foreign_token))
+
+    for actor, status in ((home.viewer, 403), (home.developer, 403), (foreign.admin, 404)):
+        use_session(client, actor["token"])
+        assert client.get(path).status_code == status
+    use_session(client, None)
+    assert client.get(path).status_code == 401
+
+
 def test_daily_storage_enforces_scope_replay_and_utc_day(client, tenants, engine):
     tenant, foreign = tenants
     use_session(client, tenant.admin["token"])

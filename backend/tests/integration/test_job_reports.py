@@ -63,11 +63,14 @@ def test_report_status_history_provenance_and_reruns(client, tenants, engine, pl
     use_session(client, owner.admin["token"])
     _baseline(client, owner)
     submitted = _upload_job(client, owner)
+    use_session(client, owner.admin["token"])
     job_url = submitted["status_url"]
     job_id = UUID(submitted["job_id"])
     rerun_url = job_url + "/rerun"
-    pending = client.get(job_url).json()
+    pending_response = client.get(job_url)
+    pending = pending_response.json()
     assert (pending["state"], pending["phase"], pending["report_id"]) == ("QUEUED", None, None)
+    assert pending_response.headers["X-Can-Rerun"] == "false"
     assert client.post(rerun_url, headers=browser_headers(client)).status_code == 409
 
     database = Database(platform_database.runtime)
@@ -77,8 +80,10 @@ def test_report_status_history_provenance_and_reruns(client, tenants, engine, pl
     finally:
         database.close()
 
-    status = client.get(job_url).json()
+    admin_response = client.get(job_url)
+    status = admin_response.json()
     assert status["state"] == "COMPLETED" and status["finished_at"]
+    assert admin_response.headers["X-Can-Rerun"] == "true"
     report_id = status["report_id"]
     report_url = f"/api/v1/reports/{report_id}"
     use_session(client, owner.viewer["token"])
@@ -86,7 +91,9 @@ def test_report_status_history_provenance_and_reruns(client, tenants, engine, pl
     assert result.status_code == 200, result.text
     output = result.json()
     assert output["job_id"] == str(job_id) and output["verdict"] == "BLOCK"
-    _assert_matches_frozen_contract(output, client.get(job_url).json())
+    viewer_response = client.get(job_url)
+    assert viewer_response.headers["X-Can-Rerun"] == "false"
+    _assert_matches_frozen_contract(output, viewer_response.json())
     assert [f["severity"] for f in output["findings"]] == ["HIGH", "LOW"]
     assert [f["source"]["statement_index"] for f in output["findings"]] == [2, 1]
     assert {f["source"]["path"] for f in output["findings"]} == {"changes.sql"}
@@ -99,6 +106,7 @@ def test_report_status_history_provenance_and_reruns(client, tenants, engine, pl
     assert client.post(rerun_url, headers=browser_headers(client)).status_code == 404
 
     use_session(client, owner.developer["token"])
+    assert client.get(job_url).headers["X-Can-Rerun"] == "true"
     reruns = [client.post(rerun_url, headers=browser_headers(client)) for _ in range(2)]
     assert all(r.status_code == 202 for r in reruns)
     ids = [UUID(r.json()["job_id"]) for r in reruns]

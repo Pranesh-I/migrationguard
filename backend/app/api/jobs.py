@@ -13,6 +13,7 @@ from app.api.schemas.jobs import JobStatus
 from app.core.security import require_browser_mutation
 from app.db.models import AnalysisJob
 from app.domain import inventory
+from app.domain.policy import Permission, allows
 from app.jobs import history
 
 router = APIRouter(tags=["jobs"], responses=error_responses(401, 403, 404, 422))
@@ -35,10 +36,17 @@ def list_jobs(environment_id: UUID, user: CurrentUser, db: DB, paging: Paging) -
     )
 
 
-@router.get("/jobs/{job_id}")
-def get_job(job_id: UUID, user: CurrentUser, db: DB) -> JobStatus:
-    job = history.get_job(db, job_id, user.id)
+@router.get("/jobs/{job_id}", responses={200: {"headers": {
+    "X-Can-Rerun": {"schema": {"type": "boolean"}, "description": "Caller may rerun this job"},
+}}})
+def get_job(job_id: UUID, response: Response, user: CurrentUser, db: DB) -> JobStatus:
+    job, role = history.get_job_access(db, job_id, user.id)
     reports = history.linked_reports(db, [job])
+    can_rerun = job.state in ("COMPLETED", "FAILED") and allows(role, Permission.ANALYZE)
+    if can_rerun:
+        project, environment = inventory.get_environment_scope(db, job.environment_id, user.id)
+        can_rerun = project.archived_at is None and environment.archived_at is None
+    response.headers["X-Can-Rerun"] = "true" if can_rerun else "false"
     return JobStatus.model_validate(job).model_copy(update={"report_id": reports.get(job.id)})
 
 

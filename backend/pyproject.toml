@@ -33,9 +33,11 @@ namespaces = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "--strict-markers"
 markers = [
     "unit: isolated tests",
     "integration: tests requiring PostgreSQL and Redis",
+    "contract: published API shapes, errors, and report privacy guarantees",
 ]
 
 [tool.ruff]
