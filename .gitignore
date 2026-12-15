@@ -44,3 +44,4 @@ test-results/
 Thumbs.db
 .idea/
 .vscode/
+.security-results/

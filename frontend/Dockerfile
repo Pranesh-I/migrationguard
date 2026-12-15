@@ -10,6 +10,10 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM nginx:alpine AS web
+RUN --mount=type=secret,id=build_ca \
+    if [ -f /run/secrets/build_ca ]; then \
+      export SSL_CERT_FILE=/run/secrets/build_ca; \
+    fi && apk upgrade --no-cache
 COPY infra/proxy/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

@@ -1,0 +1,712 @@
+[
+  {
+    "target": "backend",
+    "id": "CVE-2023-45853",
+    "package": "zlib1g",
+    "version": "1:1.2.13.dfsg-1+deb12u1",
+    "reason": "Debian marks bookworm source zlib ignored for CVE-2023-45853 because contrib/minizip is not built into its binaries. Runtime inspection found no minizip installation. See https://security-tracker.debian.org/tracker/CVE-2023-45853.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2025-69720",
+    "package": "libncursesw6",
+    "version": "6.4-4",
+    "reason": "The backend does not use terminal UI/curses or expose an interactive terminal. Uvicorn/Celery parse JSON and SQL through application parsers, not ncurses. Re-review before adding a terminal interface.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2025-69720",
+    "package": "libtinfo6",
+    "version": "6.4-4",
+    "reason": "The backend does not use terminal UI/curses or expose an interactive terminal. Uvicorn/Celery parse JSON and SQL through application parsers, not ncurses. Re-review before adding a terminal interface.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2025-69720",
+    "package": "ncurses-base",
+    "version": "6.4-4",
+    "reason": "The backend does not use terminal UI/curses or expose an interactive terminal. Uvicorn/Celery parse JSON and SQL through application parsers, not ncurses. Re-review before adding a terminal interface.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2025-69720",
+    "package": "ncurses-bin",
+    "version": "6.4-4",
+    "reason": "The backend does not use terminal UI/curses or expose an interactive terminal. Uvicorn/Celery parse JSON and SQL through application parsers, not ncurses. Re-review before adding a terminal interface.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2025-7458",
+    "package": "libsqlite3-0",
+    "version": "3.40.1-2+deb12u2",
+    "reason": "The application requires PostgreSQL URLs and has no sqlite3 use. Uploaded SQL is parsed statically and rehearsed in isolated PostgreSQL, never in SQLite. Re-review before adding SQLite or session/FTS handling.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-107364",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-107364",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-107364",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-107364",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112315",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112315",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112315",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112315",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112316",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112316",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112316",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112316",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112317",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112317",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112317",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112317",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112318",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112318",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112318",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112318",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112319",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112319",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112319",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112319",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112320",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112320",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112320",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112320",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112321",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112321",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112321",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112321",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112322",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112322",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112322",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112322",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112323",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112323",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112323",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-112323",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-11822",
+    "package": "libsqlite3-0",
+    "version": "3.40.1-2+deb12u2",
+    "reason": "The application requires PostgreSQL URLs and has no sqlite3 use. Uploaded SQL is parsed statically and rehearsed in isolated PostgreSQL, never in SQLite. Re-review before adding SQLite or session/FTS handling.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-11824",
+    "package": "libsqlite3-0",
+    "version": "3.40.1-2+deb12u2",
+    "reason": "The application requires PostgreSQL URLs and has no sqlite3 use. Uploaded SQL is parsed statically and rehearsed in isolated PostgreSQL, never in SQLite. Re-review before adding SQLite or session/FTS handling.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-118380",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-118380",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-118380",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-118380",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-119079",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-119079",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-119079",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-119079",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-119373",
+    "package": "libsqlite3-0",
+    "version": "3.40.1-2+deb12u2",
+    "reason": "The application requires PostgreSQL URLs and has no sqlite3 use. Uploaded SQL is parsed statically and rehearsed in isolated PostgreSQL, never in SQLite. Re-review before adding SQLite or session/FTS handling.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-119379",
+    "package": "libsqlite3-0",
+    "version": "3.40.1-2+deb12u2",
+    "reason": "The application requires PostgreSQL URLs and has no sqlite3 use. Uploaded SQL is parsed statically and rehearsed in isolated PostgreSQL, never in SQLite. Re-review before adding SQLite or session/FTS handling.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-16742",
+    "package": "libsystemd0",
+    "version": "252.39-1~deb12u2",
+    "reason": "systemd-homed is absent from the runtime image and the application is a non-root Uvicorn/Celery process, not a systemd home-management service.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-16742",
+    "package": "libudev1",
+    "version": "252.39-1~deb12u2",
+    "reason": "systemd-homed is absent from the runtime image and no device/home management is exposed by the non-root application.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-41992",
+    "package": "gzip",
+    "version": "1.12-1",
+    "reason": "The API accepts uncompressed JSON/SQL and does not invoke gzip or decode LZH archives. No attacker-controlled LZH decompression path exists in the current backend.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-54369",
+    "package": "libacl1",
+    "version": "2.3.1-3",
+    "reason": "The non-root service does not call libacl/setfacl, manage filesystem ACLs or accept filesystem paths for ACL operations. Re-review if local file administration is added.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71199",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71199",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71199",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71199",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71200",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71200",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71200",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-71200",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-9538",
+    "package": "perl-base",
+    "version": "5.36.0-7+deb12u4",
+    "reason": "No backend code invokes Perl or Archive::Tar, and uploads are JSON/SQL, not tar archives. Re-review before adding archive extraction or Perl helpers.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  }
+]
