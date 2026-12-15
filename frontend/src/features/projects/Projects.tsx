@@ -4,11 +4,17 @@ import { inventory } from '../../api/inventory'
 import type { Environment, Project, Snapshot } from '../../api/inventory'
 import { useSession } from '../auth/session'
 import { DependencyExplorer, dependencyHref } from '../dependencies/Explorer'
+import { MigrationWorkspace } from '../migrations/Migrations'
 import { Tokens } from '../services/Tokens'
 import { Versions } from '../services/Versions'
 import { ActionFeedback, DataView, InventoryForm, slugPattern, useInventoryAction, useInventoryData } from './data'
 
-export function Projects({ explore = false }: { explore?: boolean }) {
+type View = 'inventory' | 'dependencies' | 'migrations'
+const titles: Record<View, string> = {
+  inventory: 'Projects and environments', dependencies: 'Dependency explorer', migrations: 'Migrations and jobs',
+}
+
+export function Projects({ view = 'inventory' }: { view?: View }) {
   const { session } = useSession()
   const [params, setParams] = useSearchParams()
   if (session.status !== 'ready') return null
@@ -17,8 +23,8 @@ export function Projects({ explore = false }: { explore?: boolean }) {
   const org = requested === null ? memberships[0] : memberships.find(row => row.org_slug === requested)
 
   return <div className="inventory-page">
-    <h1>{explore ? 'Dependency explorer' : 'Projects and environments'}</h1>
-    {!explore && org && org.role !== 'admin' && <p className="field-hint">Inventory is read-only for your role.</p>}
+    <h1>{titles[view]}</h1>
+    {view === 'inventory' && org && org.role !== 'admin' && <p className="field-hint">Inventory is read-only for your role.</p>}
     {memberships.length === 0 ? <p>You do not have any organization memberships yet.</p> :
       <div className="scope-selection">
         <label>Organization <select value={org?.org_slug ?? ''}
@@ -26,8 +32,8 @@ export function Projects({ explore = false }: { explore?: boolean }) {
           <option value="" disabled>Select an organization</option>
           {memberships.map(row => <option key={row.org_id} value={row.org_slug}>{row.org_slug}</option>)}
         </select></label>
-        {org ? <OrganizationProjects key={org.org_id + org.role} org={org.org_slug} explore={explore}
-          canManage={!explore && org.role === 'admin'} />
+        {org ? <OrganizationProjects key={`${org.org_id}:${org.role}:${view}`} org={org.org_slug} view={view}
+          canManage={view === 'inventory' && org.role === 'admin'} canAnalyze={org.role !== 'viewer'} />
           : <p role="status">Choose an organization you belong to.</p>}
       </div>}
   </div>
@@ -37,7 +43,9 @@ function useProjects(org: string) {
   return useInventoryData(useCallback((signal: AbortSignal) => inventory.projects(org, signal), [org]))
 }
 
-function OrganizationProjects({ org, canManage, explore }: { org: string; canManage: boolean; explore: boolean }) {
+type ScopeOptions = { org: string; canManage: boolean; canAnalyze: boolean; view: View }
+
+function OrganizationProjects({ org, canManage, canAnalyze, view }: ScopeOptions) {
   const [params, setParams] = useSearchParams()
   const projects = useProjects(org)
   return <DataView {...projects} label="projects">{rows => {
@@ -59,14 +67,13 @@ function OrganizationProjects({ org, canManage, explore }: { org: string; canMan
           <label>Project slug <input name="slug" maxLength={63} pattern={slugPattern} required /></label>
         </InventoryForm>
       </details>}
-      {current && <ProjectEnvironments key={current.id} org={org} project={current} canManage={canManage} explore={explore} />}
+      {current && <ProjectEnvironments key={current.id} org={org} project={current}
+        canManage={canManage} canAnalyze={canAnalyze} view={view} />}
     </>
   }}</DataView>
 }
 
-function ProjectEnvironments({ org, project, canManage, explore }: {
-  org: string; project: Project; canManage: boolean; explore: boolean
-}) {
+function ProjectEnvironments({ org, project, canManage, canAnalyze, view }: ScopeOptions & { project: Project }) {
   const [params, setParams] = useSearchParams()
   const environments = useInventoryData(useCallback(
     (signal: AbortSignal) => inventory.environments(project.id, signal), [project.id],
@@ -96,10 +103,12 @@ function ProjectEnvironments({ org, project, canManage, explore }: {
           <label>Allowed schemas (one per line) <textarea name="schemas" rows={2} defaultValue="public" /></label>
         </InventoryForm>
       </details>}
-      {current && (explore ? <DependencyExplorer key={current.id + params.toString()} name={current.name}
-        scope={{ org, project: project.id, environment: current.id }} />
-        : <EnvironmentWorkspace key={current.id} org={org} projectId={project.id} environment={current}
-          canManage={canManage} reloadEnvironment={environments.reload} />)}
+      {current && view === 'dependencies' && <DependencyExplorer key={current.id + params.toString()} name={current.name}
+        scope={{ org, project: project.id, environment: current.id }} />}
+      {current && view === 'inventory' && <EnvironmentWorkspace key={current.id} org={org} projectId={project.id}
+        environment={current} canManage={canManage} reloadEnvironment={environments.reload} />}
+      {current && view === 'migrations' && <MigrationWorkspace key={current.id} environment={current}
+        canUpload={canAnalyze && project.status === 'active' && current.status === 'active'} />}
     </>
   }}</DataView>
 }

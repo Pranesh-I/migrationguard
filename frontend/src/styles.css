@@ -217,6 +217,23 @@ h1, h2 {
   flex: 1 1 11rem;
 }
 
+.migration-upload fieldset {
+  display: grid;
+  justify-items: start;
+}
+
+.migration-upload fieldset > p, .migration-files {
+  margin: 0;
+}
+
+.migration-files li {
+  margin-block: 0.35rem;
+}
+
+.migration-upload code, .migration-files span {
+  overflow-wrap: anywhere;
+}
+
 .secondary-button {
   padding: 0.45rem 0.65rem;
   background: #e8f2ef;

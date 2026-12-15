@@ -29,7 +29,7 @@ export type IssuedToken = Omit<Token, 'created_at' | 'revoked_at'> & { token: st
 
 type Page<T> = { items: T[]; next_cursor: string | null }
 
-async function list<T>(path: `/${string}`, signal: AbortSignal, includeArchived = false): Promise<T[]> {
+export async function list<T>(path: `/${string}`, signal: AbortSignal, includeArchived = false): Promise<T[]> {
   const items: T[] = []
   const seen = new Set<string>()
   const query = new URLSearchParams({ limit: '100' })

@@ -27,13 +27,17 @@ def environment_jobs(environment: Environment):
     )
 
 
-def get_job(db: Session, job_id: UUID, actor_id: UUID) -> AnalysisJob:
+def get_job_access(db: Session, job_id: UUID, actor_id: UUID) -> tuple[AnalysisJob, str]:
     row = db.execute(visible_jobs(actor_id).add_columns(Membership.role).where(
         AnalysisJob.id == job_id,
     )).one_or_none()
     if row is None or not allows(row.role, Permission.VIEW):
         raise ApiError(404, "not_found", "Job not found")
-    return row[0]
+    return row[0], row[1]
+
+
+def get_job(db: Session, job_id: UUID, actor_id: UUID) -> AnalysisJob:
+    return get_job_access(db, job_id, actor_id)[0]
 
 
 def linked_reports(db: Session, jobs: list[AnalysisJob]) -> dict[UUID, UUID]:

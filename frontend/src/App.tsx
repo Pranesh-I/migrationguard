@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import { CredentialsScreen, InvitationScreen, RequireSession, SignOut } from './features/auth/screens'
 import { SessionProvider, useSession } from './features/auth/session'
 import { Projects } from './features/projects/Projects'
+import { JobRoute, ReportRoute } from './features/jobs/Jobs'
 import { Health } from './routes/Health'
 
 export function App() {
@@ -18,6 +19,7 @@ function AppRoutes() {
           {session.status === 'ready' && <NavLink to="/" end>Overview</NavLink>}
           {session.status === 'ready' && <NavLink to="/projects">Projects</NavLink>}
           {session.status === 'ready' && <NavLink to="/dependencies">Dependencies</NavLink>}
+          {session.status === 'ready' && <NavLink to="/migrations">Migrations and jobs</NavLink>}
           <NavLink to="/health">Service health</NavLink>
         </nav>
         {session.status === 'ready' && <SignOut />}
@@ -27,7 +29,10 @@ function AppRoutes() {
           <Route element={<RequireSession />}>
             <Route path="/" element={<Overview />} />
             <Route path="/projects" element={<Projects />} />
-            <Route path="/dependencies" element={<Projects explore />} />
+            <Route path="/dependencies" element={<Projects view="dependencies" />} />
+            <Route path="/migrations" element={<Projects view="migrations" />} />
+            <Route path="/jobs/:jobId" element={<JobRoute />} />
+            <Route path="/reports/:reportId" element={<ReportRoute />} />
           </Route>
           <Route path="/login" element={<CredentialsScreen key="login" />} />
           <Route path="/register" element={<CredentialsScreen key="register" register />} />
