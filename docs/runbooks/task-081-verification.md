@@ -52,8 +52,9 @@ calls. The locked Alembic head was `0016_github_check_outbox`.
 Live GHCR publication and attachment of a manifest to a GitHub release start
 after a normal merge to main, successful CI on that exact commit and a new
 eligible version tag. No remote candidate tag, GitHub release or deployment was
-created during verification. Local test references and admission fixtures must
-not be promoted to an environment. The five PR checks still run when a PR is
+created during verification. Local test references and admission fixtures are
+ineligible for live workflow promotion. Task 082 reuses them only for explicit
+operator-controlled local deployment verification. The five PR checks still run when a PR is
 opened.
 
 See [immutable release operation](immutable-release.md) for first-release,

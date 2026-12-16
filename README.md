@@ -202,6 +202,8 @@ Use [environment operations](docs/runbooks/environment-ops.md) for protected
 runtime secrets, deployment SSH access and host monitoring.
 The [immutable release workflow](docs/runbooks/immutable-release.md) builds the
 backend and web images once and attaches their digest manifest to versioned releases.
+The [delivery workflow](docs/runbooks/staging-production-delivery.md) deploys that
+manifest to staging and promotes the same signed result to reviewed production.
 
 | Directory | Purpose |
 | --- | --- |

@@ -13,10 +13,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public-key", type=Path, required=True)
     parser.add_argument("--management-address", required=True)
+    parser.add_argument("--delivery-address")
     args = parser.parse_args()
     if os.name != "posix" or os.geteuid() != 0:
         parser.error("Run as the platform VM administrator")
     address = ipaddress.IPv4Address(args.management_address)
+    sources = str(address)
+    if args.delivery_address:
+        sources += "," + str(ipaddress.IPv4Address(args.delivery_address))
     key = args.public_key.read_text().strip()
     if not re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/]{68}(?: [a-zA-Z0-9@._-]+)?", key):
         parser.error("Expected one plain Ed25519 public key")
@@ -35,7 +39,7 @@ def main():
     os.chown(ssh, account.pw_uid, account.pw_gid)
     ssh.chmod(0o700)
     authorized = ssh / "authorized_keys"
-    authorized.write_text(f'from="{address}",restrict {key}\n')
+    authorized.write_text(f'from="{sources}",restrict {key}\n')
     os.chown(authorized, account.pw_uid, account.pw_gid)
     authorized.chmod(0o600)
     incoming = Path("/var/lib/migrationguard/incoming")

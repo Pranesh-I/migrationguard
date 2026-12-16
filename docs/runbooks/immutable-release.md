@@ -68,9 +68,9 @@ GitHub's latest release. The manifest contract is
 expected repository, role-specific image namespaces, release provenance and
 current tag/commit relationship; schema shape alone is insufficient.
 
-Task 082 must use the same verified manifest in staging and reviewed production.
-It must not rebuild images, select a mutable image tag or infer an image from a
-branch name. Alembic, API and workers use the manifest's one backend image.
+The [delivery workflow](staging-production-delivery.md) uses the same verified
+manifest in staging and reviewed production. It does not rebuild images or
+select mutable image tags. Alembic, API and workers use the manifest's one backend image.
 Runtime credentials and TLS files remain in the task 080 private host store.
 The separate rehearsal guest image remains governed by its dedicated runner
 audit and digest; it is not one of these two platform deployment images.

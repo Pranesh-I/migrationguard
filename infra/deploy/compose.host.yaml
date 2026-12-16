@@ -6,6 +6,7 @@ services:
     ports: !override
       - "${PLATFORM_ADDRESS:?Set the platform VM address}:80:80"
       - "${PLATFORM_ADDRESS:?Set the platform VM address}:443:443"
+      - "127.0.0.1:8443:8443"
     environment:
       PLATFORM_HOST: "${PLATFORM_HOST:?Set its DNS name}"
       RUNNER_ADDRESS: "${RUNNER_ADDRESS:?Set its dedicated runner VM address}"

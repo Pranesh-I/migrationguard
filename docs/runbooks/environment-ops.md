@@ -65,15 +65,19 @@ printing resolved Compose configuration or container environments.
 
 `configure-deploy-user.py` installs `mg-deploy` with a different Ed25519 key on
 each platform. SSH allows that key only from management address
-`192.168.112.1`; PTY, agent and TCP forwarding are disabled. The account can
+`192.168.112.1` and isolated delivery executor `192.168.112.14`; PTY, agent and TCP forwarding are disabled. The account can
 write `/var/lib/migrationguard/incoming`, but cannot read runtime secrets,
-modify the deployed checkout, use sudo or access Docker. Task 082 must add a
-reviewed, narrowly scoped delivery mechanism before this account can promote
-releases. Do not add it to the Docker group or grant unrestricted sudo.
+modify the deployed checkout or access Docker. Its only sudo permission is the
+no-argument `/usr/local/sbin/migrationguard-deliver` gateway from task 082.
+The root-owned gateway independently verifies GitHub provenance before applying
+anything. The whole checkout and Python environment are root-owned and deny
+group/other writes. Do not add the deploy account to the Docker group or grant
+unrestricted sudo. See [delivery operation](staging-production-delivery.md).
 
 GitHub-hosted runners cannot reach private VMnet8 addresses. Delivery therefore
-needs an explicitly trusted executor on the management network. This task does
-not install a persistent Actions runner or expose SSH to the internet. Keep
+uses a disposable executor on the management network. The operator broker
+registers it for one trusted job with a unique label, then powers it off and
+restores its clean snapshot. SSH remains private. Keep
 deployment secrets away from PR jobs and untrusted code. Use strict host-key
 verification with the environment's pinned host key; never scan and trust a key
 during the same deployment connection.
@@ -84,9 +88,11 @@ route accepts POST only, limits bodies to 1 MiB and passes original bytes to
 the API's signature verifier. A correctly signed ping returns 204 and an
 invalid signature returns 401. The private CA and local DNS name are for local
 clients. GitHub delivery needs a public HTTPS ingress with a publicly trusted
-certificate and a tightly scoped connection to this route. Task 082 performs
-that reviewed cutover and retires the old development relay. Keep the current
-App webhook URL unchanged until then; do not disable GitHub SSL verification.
+certificate and a tightly scoped connection to this route. Task 082 installs
+the staging-only tunnel to a separate loopback HTTPS listener on port 8443,
+and retires the old development relay after actual signed delivery succeeds.
+The manager waits for public DNS, verified TLS and a signed readiness probe
+before updating the App URL. GitHub SSL verification stays enabled.
 
 ## Logs, monitoring and credential rotation
 

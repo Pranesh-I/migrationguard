@@ -30,10 +30,17 @@ def main():
     parser.add_argument("--vmware", type=Path,
                         default=Path("C:/Program Files (x86)/VMware/VMware Workstation"))
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--profile", choices=("platforms", "delivery"), default="platforms")
+    parser.add_argument("--memory-mib", type=int, default=2048)
     parser.add_argument("--resume", action="store_true", help="Resume this tool's private output")
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("This launcher targets VMware Workstation on Windows")
+    if args.memory_mib < 1024 or args.memory_mib > 8192 or args.memory_mib % 256:
+        parser.error("VM memory must be 1024–8192 MiB in 256 MiB steps")
+    hosts = HOSTS if args.profile == "platforms" else (
+        ("delivery-executor", "delivery", "management"),
+    )
     with args.image.open("rb") as stream:
         actual = hashlib.file_digest(stream, "sha256").hexdigest()
     if actual != args.sha256.lower():
@@ -42,18 +49,19 @@ def main():
     repo = Path(__file__).resolve().parents[2]
     if output == repo or repo in output.parents:
         parser.error("VMs, keys and seeds must be outside the Git checkout")
-    if not args.resume and any((output / name).exists() for name, _, _ in HOSTS):
+    if not args.resume and any((output / name).exists() for name, _, _ in hosts):
         parser.error("A target directory already exists; refusing to replace VM state")
-    print(json.dumps({"hosts": HOSTS, "output": str(output), "ova_sha256": actual}))
+    print(json.dumps({"hosts": hosts, "output": str(output), "ova_sha256": actual}))
     if not args.apply:
         return
     import pycdlib
 
     output.mkdir(parents=True, exist_ok=True)
     run("icacls", output, "/inheritance:r", "/grant:r", f"{os.getlogin()}:(OI)(CI)F")
-    bootstrap = (Path(__file__).with_name("bootstrap-host.sh")).read_text()
+    bootstrap_name = "bootstrap-host.sh" if args.profile == "platforms" else "bootstrap-delivery.sh"
+    bootstrap = Path(__file__).with_name(bootstrap_name).read_text()
     inventory = []
-    for name, role, environment in HOSTS:
+    for name, role, environment in hosts:
         folder = output / name
         folder.mkdir(exist_ok=args.resume)
         admin = folder / "admin"
@@ -108,7 +116,7 @@ def main():
         vmx = vm_files[0]
         lines = vmx.read_text().splitlines()
         settings = {
-            "memsize": "2048", "numvcpus": "2", "ethernet0.present": "TRUE",
+            "memsize": str(args.memory_mib), "numvcpus": "2", "ethernet0.present": "TRUE",
             "ethernet0.connectionType": "nat", "ethernet0.startConnected": "TRUE",
             "ethernet0.virtualDev": "vmxnet3", "ethernet0.addressType": "generated",
             "ide1:0.present": "TRUE", "ide1:0.deviceType": "cdrom-image",
