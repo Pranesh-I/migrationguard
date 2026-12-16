@@ -200,6 +200,8 @@ For the separate local VMware staging and production platforms and dedicated
 runners, see [local host provisioning](docs/runbooks/local-vmware-hosts.md).
 Use [environment operations](docs/runbooks/environment-ops.md) for protected
 runtime secrets, deployment SSH access and host monitoring.
+The [immutable release workflow](docs/runbooks/immutable-release.md) builds the
+backend and web images once and attaches their digest manifest to versioned releases.
 
 | Directory | Purpose |
 | --- | --- |

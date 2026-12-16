@@ -63,7 +63,7 @@ jobs:
       - run: python -m pytest -m "unit and not contract"
       - run: python -m pytest -m "contract and not integration"
       - run: python -m pytest -c pyproject.toml ../scripts/tests
-      - run: python -m ruff check --config backend/pyproject.toml scripts/security-scan.py scripts/tests
+      - run: python -m ruff check --config backend/pyproject.toml scripts/security-scan.py scripts/release.py scripts/tests
         working-directory: .
       - run: python -m ruff check --config backend/pyproject.toml infra/deploy
         working-directory: .
