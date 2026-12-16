@@ -172,12 +172,12 @@ def build(evidence, folder, run_id, attempt):
         else:
             args += ["--file", "frontend/Dockerfile", "--target", "web", "."]
         run(*args, cwd=ROOT)
-        config = (folder / f"{role}.iid").read_text().strip()
-        if not DIGEST.fullmatch(config):
-            raise ValueError("Image build did not produce an immutable config digest")
+        image_id = (folder / f"{role}.iid").read_text().strip()
+        if not DIGEST.fullmatch(image_id):
+            raise ValueError("Image build did not produce an immutable image ID")
         archive = folder / f"{role}.tar"
         run("docker", "image", "save", "--output", str(archive), local)
-        record["images"][role] = {"config_digest": config, "archive": archive.name,
+        record["images"][role] = {"image_id": image_id, "archive": archive.name,
                                   "archive_sha256": sha256(archive)}
     (folder / "build.json").write_text(json.dumps(record, indent=2) + "\n")
     return record
@@ -198,7 +198,7 @@ def validate_build(record, folder, evidence, run_id, attempt):
         item = record["images"][role]
         archive = folder / f"{role}.tar"
         if (item["archive"] != archive.name or archive.is_symlink() or not archive.is_file()
-                or not DIGEST.fullmatch(item["config_digest"])
+                or not DIGEST.fullmatch(item["image_id"])
                 or sha256(archive) != item["archive_sha256"]):
             raise ValueError("Image archive identity or checksum differs")
 
@@ -226,11 +226,11 @@ def publish(evidence, folder, run_id, attempt, registry="ghcr.io"):
     validate_build(record, folder, evidence, run_id, attempt)
     images = {}
     for role in ROLES:
-        config = record["images"][role]["config_digest"]
+        image_id = record["images"][role]["image_id"]
         run("docker", "image", "load", "--input", str(folder / f"{role}.tar"))
-        inspected = json.loads(output("docker", "image", "inspect", config))[0]
+        inspected = json.loads(output("docker", "image", "inspect", image_id))[0]
         labels = inspected["Config"].get("Labels") or {}
-        if (inspected["Id"] != config or inspected["Os"] != "linux"
+        if (inspected["Id"] != image_id or inspected["Os"] != "linux"
                 or inspected["Architecture"] != "amd64"
                 or labels.get("org.opencontainers.image.revision") != evidence["commit"]
                 or labels.get("org.opencontainers.image.version") != evidence["tag"]
@@ -239,7 +239,7 @@ def publish(evidence, folder, run_id, attempt, registry="ghcr.io"):
             raise ValueError("Loaded image identity or source labels differ")
         repository = f"{registry}/{evidence['repository'].lower()}/{role}"
         tagged = f"{repository}:run-{run_id}-{attempt}"
-        run("docker", "image", "tag", config, tagged)
+        run("docker", "image", "tag", image_id, tagged)
         run("docker", "image", "push", tagged)
         info = json.loads(output("docker", "image", "inspect", tagged))[0]
         matches = [ref for ref in info.get("RepoDigests", []) if ref.startswith(repository + "@")]
@@ -248,8 +248,8 @@ def publish(evidence, folder, run_id, attempt, registry="ghcr.io"):
         # Pulling by digest proves the manifest is available, without executing the image.
         run("docker", "image", "pull", matches[0])
         pulled = json.loads(output("docker", "image", "inspect", matches[0]))[0]
-        if pulled["Id"] != config:
-            raise ValueError("Published image config differs from the single build")
+        if pulled["Id"] != image_id:
+            raise ValueError("Published image identity differs from the single build")
         images[role] = matches[0]
     result = manifest(evidence, record, images, registry)
     (folder / "deployment-manifest.json").write_text(json.dumps(result, indent=2) + "\n")

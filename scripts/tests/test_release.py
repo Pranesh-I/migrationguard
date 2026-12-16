@@ -130,7 +130,7 @@ def artifact(tmp_path):
         path = tmp_path / f"{role}.tar"
         path.write_bytes(b"archive fixture")
         record["images"][role] = {"archive": path.name, "archive_sha256": release.sha256(path),
-                                  "config_digest": "sha256:" + "c" * 64}
+                                  "image_id": "sha256:" + "c" * 64}
     return record, tmp_path
 
 
@@ -161,6 +161,25 @@ def test_manifest_contains_exactly_two_expected_digest_references(artifact):
                     images | {"backend": images["backend"].replace("ghcr.io", "elsewhere.test")}):
         with pytest.raises(ValueError):
             release.manifest(EVIDENCE, record, invalid)
+
+
+def test_build_metadata_is_accepted_by_the_publisher_contract(tmp_path, monkeypatch):
+    monkeypatch.setattr(release, "output", lambda *args: COMMIT)
+
+    def docker(*args, **kwargs):
+        if args[:2] == ("docker", "build"):
+            Path(args[args.index("--iidfile") + 1]).write_text("sha256:" + "c" * 64)
+        elif args[:3] == ("docker", "image", "save"):
+            Path(args[args.index("--output") + 1]).write_bytes(b"archive fixture")
+        else:
+            raise AssertionError("Unexpected build operation")
+
+    monkeypatch.setattr(release, "run", docker)
+    folder = tmp_path / "artifacts"
+    record = release.build(EVIDENCE, folder, 42, 1)
+    saved = json.loads((folder / "build.json").read_text())
+    assert saved == record
+    release.validate_build(saved, folder, EVIDENCE, 42, 1)
 
 
 def test_corrupt_archives_are_rejected_before_any_docker_operation(artifact, monkeypatch):

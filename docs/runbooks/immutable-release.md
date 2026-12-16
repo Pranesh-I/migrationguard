@@ -33,16 +33,16 @@ The build job creates exactly two `linux/amd64` deployment images:
 | web | `frontend/Dockerfile`, `web` | `ghcr.io/pranesh-i/migrationguard/web` | HTTPS/static frontend proxy |
 
 Each image has source repository, source commit and version OCI labels. The job
-saves the built images as Docker archives, with their config digests and archive
+saves the built images as Docker archives, with their Docker image IDs and archive
 SHA256 checksums in `build.json`. Pinned artifact actions transfer them by their
 exact artifact IDs, with download digest verification. Intermediate artifacts
 expire after three days.
 
 The publisher checks repository, tag, commit, run ID, attempt, architecture,
 migration head and archive checksums before loading any image. It verifies the
-loaded images' labels and config IDs, pushes them with unique
+loaded images' labels and image IDs, pushes them with unique
 `run-RUN_ID-ATTEMPT` tags, resolves registry manifest digests and pulls those
-digests back to confirm the original config IDs. It never rebuilds or executes
+digests back to confirm the original image IDs. It never rebuilds or executes
 the deployment images. No floating `latest` image is published.
 
 The release gate runs again before publication and before release creation.
