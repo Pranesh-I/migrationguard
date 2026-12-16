@@ -198,6 +198,8 @@ docker compose -p migrationguard-rc --profile demo --profile jobs down
 
 For the separate local VMware staging and production platforms and dedicated
 runners, see [local host provisioning](docs/runbooks/local-vmware-hosts.md).
+Use [environment operations](docs/runbooks/environment-ops.md) for protected
+runtime secrets, deployment SSH access and host monitoring.
 
 | Directory | Purpose |
 | --- | --- |

@@ -1,0 +1,13 @@
+# Load /etc/migrationguard/secrets/platform.env with Compose --env-file.
+services:
+  api:
+    environment:
+      GITHUB_APP_ID: "${GITHUB_APP_ID:?Set this environment's App ID}"
+      GITHUB_WEBHOOK_SECRET: "${GITHUB_WEBHOOK_SECRET:?Set its webhook secret}"
+      GITHUB_PRIVATE_KEY_FILE: /run/secrets/github_app_key
+      GITHUB_INSTALLATION_ORGANIZATIONS: "${GITHUB_INSTALLATION_ORGANIZATIONS:-{}}"
+    secrets: [github_app_key]
+
+secrets:
+  github_app_key:
+    file: "${GITHUB_PRIVATE_KEY_SOURCE:?Set the private App key file}"

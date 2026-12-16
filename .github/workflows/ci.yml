@@ -65,7 +65,9 @@ jobs:
       - run: python -m pytest -c pyproject.toml ../scripts/tests
       - run: python -m ruff check --config backend/pyproject.toml scripts/security-scan.py scripts/tests
         working-directory: .
-      - run: python -m ruff check --config backend/pyproject.toml infra/deploy/*.py
+      - run: python -m ruff check --config backend/pyproject.toml infra/deploy
+        working-directory: .
+      - run: python -m pytest -c backend/pyproject.toml infra/deploy/tests
         working-directory: .
 
   integration:

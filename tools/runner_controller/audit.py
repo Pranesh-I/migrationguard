@@ -240,6 +240,16 @@ def verify_platform_container(container: dict, service: str) -> None:
     )
     mounts = container["Mounts"]
     for mount in mounts:
+        if service in {"api", "github-reconciler", "redis"} and mount["Type"] == "bind":
+            destination = (
+                "/run/secrets/redis_config" if service == "redis" else "/run/secrets/github_app_key"
+            )
+            source = Path(mount["Source"])
+            _require(mount["Destination"] == destination and not mount.get("RW", True)
+                     and source.is_file() and not source.is_symlink()
+                     and not source.stat().st_mode & 0o077,
+                     "An operational secret is not a restricted read-only regular file")
+            continue
         if service == "web" and mount["Type"] == "bind":
             destination = mount["Destination"]
             source = Path(mount["Source"])

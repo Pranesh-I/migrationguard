@@ -1,0 +1,21 @@
+# Independent broker setup can precede GitHub App registration.
+services:
+  api:
+    environment:
+      CELERY_BROKER_URL: "${CELERY_BROKER_URL:?Set the authenticated broker URL}"
+  worker:
+    environment:
+      CELERY_BROKER_URL: "${CELERY_BROKER_URL:?Set the authenticated broker URL}"
+  dispatcher:
+    environment:
+      CELERY_BROKER_URL: "${CELERY_BROKER_URL:?Set the authenticated broker URL}"
+  redis:
+    user: "999:999"
+    command: ["redis-server", "/run/secrets/redis_config"]
+    secrets: [redis_config]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(awk '/^requirepass / {print $$2}' /run/secrets/redis_config) redis-cli ping"]
+
+secrets:
+  redis_config:
+    file: "${REDIS_CONFIG_SOURCE:?Set the private Redis config file}"

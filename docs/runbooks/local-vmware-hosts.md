@@ -5,6 +5,11 @@ locally trusted HTTPS. Production is a separate local environment on this
 workstation, with its own platform, runner, database, CA and credentials. It is
 available while the workstation and its VMs are running.
 
+After task 080, use [the environment operations wrapper](environment-ops.md)
+for every Compose operation. The commands below describe initial task 079
+bootstrap; running only the original overlays would omit authenticated Redis
+and the protected runtime secret configuration.
+
 | Environment | Platform and HTTPS name | Dedicated runner |
 | --- | --- | --- |
 | Staging | `192.168.112.10`, `staging.migrationguard.test` | `192.168.112.12` |
