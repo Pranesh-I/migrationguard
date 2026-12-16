@@ -2,6 +2,7 @@
 
 import logging
 import os
+import ssl
 import subprocess
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -13,8 +14,6 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
-from pydantic import ValidationError
-
 from app.analysis.executable import PROFILE, RECIPES, assess_execution
 from app.api.schemas.internal_runner import (
     MAX_LEASE_BYTES,
@@ -23,6 +22,8 @@ from app.api.schemas.internal_runner import (
     SandboxLease,
     SandboxResult,
 )
+from pydantic import ValidationError
+
 from infra.deploy.rehearsal_guest import IMAGE_REFERENCE
 from tools.runner_controller.audit import (
     AuditError,
@@ -50,6 +51,7 @@ class Config:
     token: str = field(repr=False)
     environment_id: UUID
     image: str
+    ca_file: str | None = None
 
     @property
     def image_digest(self) -> str:
@@ -70,12 +72,18 @@ class Config:
         token = os.environ["RUNNER_TOKEN"]
         if not token or not token.isascii() or any(c.isspace() for c in token):
             raise ValueError("Expected a runner token")
-        return cls(origin.rstrip("/"), token, UUID(os.environ["RUNNER_ENVIRONMENT_ID"]), image)
+        ca_file = os.getenv("RUNNER_CA_FILE") or None
+        if ca_file is not None and not Path(ca_file).is_absolute():
+            raise ValueError("Expected an absolute trusted broker CA file")
+        return cls(origin.rstrip("/"), token, UUID(os.environ["RUNNER_ENVIRONMENT_ID"]),
+                   image, ca_file)
 
 
 def broker_client(config: Config) -> httpx.Client:
+    verify = ssl.create_default_context(cafile=config.ca_file) if config.ca_file else True
     return httpx.Client(
         base_url=config.origin, trust_env=False, follow_redirects=False, timeout=5.0,
+        verify=verify,
         headers={"Authorization": f"Bearer {config.token}", "Accept-Encoding": "identity"},
     )
 

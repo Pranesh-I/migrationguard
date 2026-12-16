@@ -196,6 +196,9 @@ docker compose -p migrationguard-rc --profile demo --profile jobs down
 
 ## Repository layout
 
+For the separate local VMware staging and production platforms and dedicated
+runners, see [local host provisioning](docs/runbooks/local-vmware-hosts.md).
+
 | Directory | Purpose |
 | --- | --- |
 | `.github/` | Pull request template and space for CI, release, and deployment workflows |

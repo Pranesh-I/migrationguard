@@ -1,0 +1,23 @@
+[Unit]
+Description=MigrationGuard scoped rehearsal controller
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/migrationguard
+Environment=DOCKER_HOST=unix://%t/docker.sock
+Environment=PYTHONPATH=backend:.
+Environment=PATH=%h/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/migrationguard/runner.env
+ExecStart=%h/migrationguard/.venv/bin/python -m tools.runner_controller.controller
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=75
+UMask=0077
+NoNewPrivileges=yes
+# PrivateTmp in an unprivileged user unit remaps credentials and prevents
+# access to the rootless Docker socket. Guest filesystems are isolated by Docker.
+
+[Install]
+WantedBy=default.target
