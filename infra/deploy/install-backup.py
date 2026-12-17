@@ -37,10 +37,10 @@ ProtectSystem=strict
 ReadWritePaths=/var/backups/migrationguard /run/migrationguard-backup
 """,
         "migrationguard-backup.timer": """[Unit]
-Description=Daily MigrationGuard encrypted database backup
+Description=Twice-daily MigrationGuard encrypted database backup
 
 [Timer]
-OnCalendar=*-*-* 02:00:00 UTC
+OnCalendar=*-*-* 02,14:00:00 UTC
 RandomizedDelaySec=15min
 Persistent=true
 Unit=migrationguard-backup.service

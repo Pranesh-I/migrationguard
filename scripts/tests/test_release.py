@@ -156,7 +156,7 @@ def test_manifest_contains_exactly_two_expected_digest_references(artifact):
               for role in release.ROLES}
     result = release.manifest(EVIDENCE, record, images)
     assert result["commit"] == COMMIT and result["images"] == images
-    assert result["migration_head"] == "0016_github_check_outbox"
+    assert result["migration_head"] == "0017_retention_markers"
     for invalid in (images | {"guest": images["web"]}, images | {"web": "web:latest"},
                     images | {"backend": images["backend"].replace("ghcr.io", "elsewhere.test")}):
         with pytest.raises(ValueError):

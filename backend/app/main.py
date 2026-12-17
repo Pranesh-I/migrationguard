@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
+from time import monotonic
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -32,6 +33,7 @@ from app.api.telemetry import router as telemetry_router
 from app.api.telemetry_tokens import router as telemetry_tokens_router
 from app.api.webhooks import router as github_webhook_router
 from app.core.errors import ApiError
+from app.core.operational_metrics import record
 from app.core.request_context import request_id
 from app.core.settings import Settings, postgres_url
 from app.db.session import Database
@@ -103,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         correlation_id = uuid4()
         reset = request_id.set(correlation_id)
         request.state.request_id = correlation_id.hex
+        started = monotonic()
         try:
             response = await call_next(request)
         except Exception as error:
@@ -115,6 +118,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             request_id.reset(reset)
         response.headers["X-Request-ID"] = request.state.request_id
+        record(
+            request.url.path, response.status_code, monotonic() - started, request.state.request_id
+        )
         return response
 
     return app

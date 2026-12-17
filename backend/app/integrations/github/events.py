@@ -134,6 +134,7 @@ def schedule_current(
             db, migration_id=migration.id, actor_id=approved_by,
             baseline_snapshot_id=binding.baseline_snapshot_id, rerun_generation=generation,
             idempotency_key=None,
+            intake_paused=settings.analysis_intake_paused,
         )
     if current is not None:
         current.superseded_at = now

@@ -1,6 +1,6 @@
 # Encrypted platform backups and clean recovery
 
-Task 083 provides signed, age-encrypted PostgreSQL backups, a daily systemd timer,
+Task 083 provides signed, age-encrypted PostgreSQL backups, a systemd timer,
 verified off-host copies and a clean-target restore. PostgreSQL is the durable
 source of truth. Redis messages are rebuilt by the existing outbox/reconciler;
 Redis data is not backed up. Reports, findings, tenants, snapshots, job state,
@@ -66,7 +66,7 @@ sudo .venv/bin/python -I infra/deploy/backup.py catalog \
 ```
 
 Each host uses its own environment marker, container and keys. The timer runs
-daily at **02:00 UTC**, with up to 15 minutes random delay and catch-up after a
+at **02:00 and 14:00 UTC** (task 085), with up to 15 minutes random delay and catch-up after a
 missed run. Failures exit nonzero and are visible in systemd; no external alert
 destination is configured. Check successful receipt timestamps and off-host
 transfer timestamps daily. A stopped VM cannot make backups.
@@ -113,7 +113,7 @@ The Linux output directory must be owner-private. On Windows, provision the
 output directory ACL for the operator, SYSTEM and/or local Administrators only;
 the tool refuses broader access. Use a trusted Python environment with the locked
 cryptography dependency. Never use SSH host-key scanning as deployment trust.
-Schedule this operator-side pull in the site's existing scheduler after the daily
+Schedule this operator-side pull in the site's existing scheduler after each
 backup, or perform it manually and record success. This task does not register a
 Windows startup task or change access to an external storage service.
 
@@ -184,8 +184,10 @@ restore Redis's old messages. Durable leases/idempotency prevent duplicate repor
 The dedicated GitHub reconciler/outbox also needs its normal configuration and
 reviewed activation when GitHub integration is enabled.
 
-The daily schedule is not point-in-time recovery: its target recovery-point gap
-can approach 24 hours plus random delay, run time, outage and off-host copy lag.
+The twice-daily schedule is not point-in-time recovery: its normal recovery-point
+gap can approach 12 hours plus random delay, run time and off-host copy lag.
+Task 085 alerts when the newest signed on-host recovery point is older than
+24 hours. A stopped host, failed copy or outage can exceed that target.
 Recovery-point **age** is measured from the exported snapshot; it is not a promise
 that every newer business action is recoverable. Measure recovery times on real
 database sizes and include provisioning, secret recovery and validation in RTO.

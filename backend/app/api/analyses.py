@@ -59,6 +59,7 @@ def submit_analysis(
                     db, migration_id=migration_id, actor_id=user.id,
                     baseline_snapshot_id=options.baseline_snapshot_id,
                     rerun_generation=options.rerun_generation, idempotency_key=idempotency_key,
+                    intake_paused=request.app.state.settings.analysis_intake_paused,
                 )
                 job_id = job.id
         except DBAPIError as error:

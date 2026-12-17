@@ -1,7 +1,9 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -47,21 +49,32 @@ class Migration(CreatedAt, Base):
             name="fk_migrations_environment_scope",
         ),
         ForeignKeyConstraint(
-            ["org_id", "submitted_by"], ["memberships.org_id", "memberships.user_id"],
+            ["org_id", "submitted_by"],
+            ["memberships.org_id", "memberships.user_id"],
             name="fk_migrations_submitter_membership",
         ),
         ForeignKeyConstraint(
             ["org_id", "project_id", "environment_id", "recipe_id"],
-            ["approved_fixture_recipes.org_id", "approved_fixture_recipes.project_id",
-             "approved_fixture_recipes.environment_id", "approved_fixture_recipes.id"],
+            [
+                "approved_fixture_recipes.org_id",
+                "approved_fixture_recipes.project_id",
+                "approved_fixture_recipes.environment_id",
+                "approved_fixture_recipes.id",
+            ],
             name="fk_migrations_approved_recipe_scope",
         ),
         UniqueConstraint("org_id", "project_id", "environment_id", "id"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256"),
         CheckConstraint("source IN ('upload', 'github')", name="source"),
         CheckConstraint(f"file_count BETWEEN 1 AND {MAX_MIGRATION_FILES}", name="file_count"),
-        Index("ix_migrations_environment_history", "org_id", "project_id", "environment_id",
-              "created_at", "id"),
+        Index(
+            "ix_migrations_environment_history",
+            "org_id",
+            "project_id",
+            "environment_id",
+            "created_at",
+            "id",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
@@ -73,6 +86,7 @@ class Migration(CreatedAt, Base):
     source: Mapped[str] = mapped_column(String(32))
     sha256: Mapped[str] = mapped_column(String(64))
     file_count: Mapped[int]
+    inputs_expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class MigrationFile(Base):

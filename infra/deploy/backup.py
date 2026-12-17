@@ -251,7 +251,7 @@ def signing_key(config):
     return value
 
 
-def verified_receipt(folder, public_key):
+def verified_receipt(folder, public_key, *, verify_ciphertext=True):
     protected(folder, directory=True)
     receipt = json.loads(protected(folder / "receipt.json").read_text())
     if set(receipt) != {"payload", "signature"} or set(receipt["payload"]) != PAYLOAD:
@@ -277,7 +277,9 @@ def verified_receipt(folder, public_key):
         if datetime.fromisoformat(payload[field]).tzinfo is None:
             raise ValueError("Backup timestamps require timezone information")
     archive = protected(folder / "database.dump.age")
-    if archive.stat().st_size != payload["bytes"] or sha256(archive) != payload["sha256"]:
+    if archive.stat().st_size != payload["bytes"] or (
+        verify_ciphertext and sha256(archive) != payload["sha256"]
+    ):
         raise ValueError("Backup ciphertext integrity differs")
     return payload
 
