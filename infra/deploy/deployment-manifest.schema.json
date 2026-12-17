@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MigrationGuard deployment manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository", "tag", "commit", "ci", "build_run_id", "build_attempt", "platform", "migration_head", "created_at", "images"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+    "tag": {"type": "string", "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-rc\\.[1-9][0-9]*)?$"},
+    "commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "build_run_id": {"type": "integer", "minimum": 1},
+    "build_attempt": {"type": "integer", "minimum": 1},
+    "platform": {"const": "linux/amd64"},
+    "migration_head": {"type": "string", "pattern": "^[a-z0-9_]{1,128}$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run_id", "attempt", "url", "checks"],
+      "properties": {
+        "run_id": {"type": "integer", "minimum": 1},
+        "attempt": {"type": "integer", "minimum": 1},
+        "url": {"type": "string", "pattern": "^https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[1-9][0-9]*$"},
+        "checks": {"type": "array", "uniqueItems": true, "minItems": 5, "maxItems": 5, "items": {"enum": ["backend", "integration", "frontend", "images", "security"]}}
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "web"],
+      "properties": {
+        "backend": {"type": "string", "pattern": "^ghcr\\.io/[a-z0-9_.-]+/[a-z0-9_.-]+/backend@sha256:[a-f0-9]{64}$"},
+        "web": {"type": "string", "pattern": "^ghcr\\.io/[a-z0-9_.-]+/[a-z0-9_.-]+/web@sha256:[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

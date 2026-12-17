@@ -239,12 +239,34 @@ def verify_platform_container(container: dict, service: str) -> None:
         "A platform service has unsafe privileges, host namespaces, or Docker settings",
     )
     mounts = container["Mounts"]
-    _require(
-        all(mount["Type"] == "volume"
-            and mount["Destination"] == _PLATFORM_VOLUMES.get(service) for mount in mounts),
-        "A platform service has an unreviewed mount",
-    )
     for mount in mounts:
+        if service in {"api", "github-reconciler", "redis"} and mount["Type"] == "bind":
+            destination = (
+                "/run/secrets/redis_config" if service == "redis" else "/run/secrets/github_app_key"
+            )
+            source = Path(mount["Source"])
+            _require(mount["Destination"] == destination and not mount.get("RW", True)
+                     and source.is_file() and not source.is_symlink()
+                     and not source.stat().st_mode & 0o077,
+                     "An operational secret is not a restricted read-only regular file")
+            continue
+        if service == "web" and mount["Type"] == "bind":
+            destination = mount["Destination"]
+            source = Path(mount["Source"])
+            approved = {"/run/secrets/tls_cert", "/run/secrets/tls_key",
+                        "/etc/nginx/templates/default.conf.template"}
+            _require(destination in approved and not mount.get("RW", True)
+                     and source.is_file() and not source.is_symlink(),
+                     "The web TLS mount is not an approved read-only regular file")
+            if destination == "/run/secrets/tls_key":
+                _require(not source.stat().st_mode & 0o077, "TLS key permissions are too broad")
+            if destination.endswith("default.conf.template"):
+                expected = Path(__file__).resolve().parents[2] / "infra/deploy/https.conf.template"
+                _require(source.read_bytes() == expected.read_bytes(), "TLS proxy config differs")
+            continue
+        _require(mount["Type"] == "volume"
+                 and mount["Destination"] == _PLATFORM_VOLUMES.get(service),
+                 "A platform service has an unreviewed mount")
         [volume] = json.loads(_docker("volume", "inspect", mount["Name"]))
         _require(volume["Driver"] == "local" and not volume.get("Options"),
                  "A platform volume uses an unreviewed driver or mount options")

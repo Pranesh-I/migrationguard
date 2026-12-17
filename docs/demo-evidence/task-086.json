@@ -1,0 +1,101 @@
+{
+  "verified_at": "2026-12-17",
+  "staging_fixture": {
+    "environment": "staging",
+    "project_id": "b5358f77-12a0-494a-8f34-28d3d641aa77",
+    "environment_id": "102467e5-6bec-42af-a5a0-912e358ca334",
+    "snapshot_id": "3fbd3197-78a2-44e0-9a89-c854ec6949d6",
+    "snapshot_sha256": "ac0cf4848eb8688c3de08b9f6a2c5a7ab0c67c2ae3f485d285e4a69874ad558b",
+    "collector_tables": [
+      "orders",
+      "payments",
+      "users"
+    ],
+    "workloads": [
+      {
+        "service": "user",
+        "rows": 1,
+        "heartbeat_only": false
+      },
+      {
+        "service": "order",
+        "rows": 1,
+        "heartbeat_only": false
+      },
+      {
+        "service": "payment",
+        "rows": 1,
+        "heartbeat_only": false
+      }
+    ],
+    "binding": {
+      "installation_id": 191556895,
+      "repository_id": 1492276831,
+      "base_branch": "main",
+      "sql_directory": "migrations",
+      "baseline_snapshot_id": "3fbd3197-78a2-44e0-9a89-c854ec6949d6"
+    }
+  },
+  "pull_request": {
+    "baseRefOid": "151ed65f6b046cdd1f122327cb4fed73d42e7ad9",
+    "headRefOid": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+    "number": 4,
+    "state": "OPEN",
+    "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/4"
+  },
+  "analysis": {
+    "job_id": "25c4ea2b-6380-48d8-b382-90aba67a2c4d",
+    "report_id": "bcfb5c39-f065-41b1-a027-3481c4f879be",
+    "run_id": "9e51aa63-5442-4027-9310-56d60d8923eb",
+    "verdict": "BLOCK",
+    "severity": "HIGH",
+    "coverage": "OBSERVED",
+    "rehearsal": "PASSED",
+    "affected_versions": [
+      "order-v1",
+      "user-v1"
+    ],
+    "sandbox_status": "PASSED",
+    "sandbox_result_sha256": "c5bfb765645e9faf2df135dfa243aef4b61c388b8752dc282c2e6c87e6b6564a",
+    "sandbox_image_digest": "sha256:2a67e62400c24dd4833fff61799f4e3c996c522014b2e1b1a58257b9fcec5987",
+    "sandbox_code": null,
+    "sandbox_elapsed_seconds": 5.805117,
+    "signed_delivery_id": "7c54f044-f9ee-11f1-8bc1-1f7942c54349",
+    "head_sha": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+    "base_sha": "151ed65f6b046cdd1f122327cb4fed73d42e7ad9",
+    "check_id": 154138650361,
+    "pull_number": 4,
+    "report_url": "https://staging.migrationguard.test/reports/bcfb5c39-f065-41b1-a027-3481c4f879be"
+  },
+  "github_check": {
+    "app_id": 6163185,
+    "conclusion": "failure",
+    "details_url": "https://staging.migrationguard.test/reports/bcfb5c39-f065-41b1-a027-3481c4f879be",
+    "head_sha": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+    "id": 154138650361,
+    "status": "completed",
+    "title": "Compatibility verdict: BLOCK"
+  },
+  "browser_report": {
+    "report_url": "https://staging.migrationguard.test/reports/bcfb5c39-f065-41b1-a027-3481c4f879be",
+    "verdict": "BLOCK",
+    "severity": "HIGH",
+    "rehearsal": "PASSED",
+    "coverage": "OBSERVED",
+    "affected_versions": [
+      "order-v1",
+      "user-v1"
+    ],
+    "payment_absent": true,
+    "browser_tls_verified": true
+  },
+  "regression": {
+    "passed": 386,
+    "skipped": 2,
+    "warning": 1
+  },
+  "runner_guest_cleanup": "confirmed",
+  "staged_backend_source": "1a718c1d35b61dc4f5eeb78efd13f35ab9bdfeec",
+  "staged_backend_digest": "sha256:469116b5c4953c53f27fd074bb51d7463569383ef804e9cac32042d579fe0284",
+  "verification_mode": "existing staging immutable image; isolated scoped reconciler used preview of two GitHub modules"
+}

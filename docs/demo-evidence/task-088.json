@@ -1,0 +1,322 @@
+{
+  "verified_at": "2026-12-17",
+  "clone": {
+    "remote": "https://github.com/Pranesh-I/migrationguard.git",
+    "branch": "phase/release-and-handoff",
+    "base_commit": "9f394ea057a8c2b3e2c2faf852f30693ce82114a",
+    "initial_tracked_files_clean": true,
+    "test_import_corrections_verified": [
+      "backend/tests/integration/test_github_reconciliation.py",
+      "backend/tests/integration/test_operations.py",
+      "backend/tests/integration/test_staged_rename.py"
+    ],
+    "runtime_source_unchanged": true
+  },
+  "environment": {
+    "source_head": "9f394ea057a8c2b3e2c2faf852f30693ce82114a",
+    "versions": {
+      "host_os": "Windows-11-10.0.26300-SP0",
+      "python": "Python 3.12.10",
+      "git": "git version 2.50.1.windows.1",
+      "node": "v24.22.3",
+      "docker": "29.6.2",
+      "compose": "Docker Compose version v5.3.1",
+      "engine": "linux 8 12381224960",
+      "postgres": "postgres (PostgreSQL) 16.14",
+      "redis": "Redis server v=7.4.10 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=d70b7db78d693e15"
+    },
+    "published_ports": {
+      "mg-task088-clean-api-1": [],
+      "mg-task088-clean-demo-db-1": [],
+      "mg-task088-clean-dispatcher-1": [],
+      "mg-task088-clean-platform-db-1": [],
+      "mg-task088-clean-redis-1": [],
+      "mg-task088-clean-tests-run-5dd242c86fa1": [],
+      "mg-task088-clean-web-1": [
+        {
+          "container_port": "8080/tcp",
+          "address": "127.0.0.1",
+          "host_port": "18088"
+        }
+      ],
+      "mg-task088-clean-worker-1": []
+    },
+    "liveness": {
+      "status": "ok"
+    },
+    "readiness": {
+      "status": "ready",
+      "checks": {
+        "postgresql": true,
+        "redis": true
+      }
+    },
+    "alembic_head": "0017_retention_markers"
+  },
+  "clean_boot_steps": [
+    {
+      "check": "settings",
+      "exit_code": 0,
+      "duration_s": 0.38
+    },
+    {
+      "check": "config",
+      "exit_code": 0,
+      "duration_s": 0.95
+    },
+    {
+      "check": "data-services",
+      "exit_code": 0,
+      "duration_s": 17.64
+    },
+    {
+      "check": "migrate",
+      "exit_code": 0,
+      "duration_s": 27.14
+    },
+    {
+      "check": "schema-head",
+      "exit_code": 0,
+      "duration_s": 5.88
+    },
+    {
+      "check": "application-services",
+      "exit_code": 0,
+      "duration_s": 106.22
+    },
+    {
+      "check": "liveness",
+      "exit_code": 0,
+      "duration_s": 0.22
+    },
+    {
+      "check": "readiness",
+      "exit_code": 0,
+      "duration_s": 0.14
+    },
+    {
+      "check": "worker-ping",
+      "exit_code": 0,
+      "duration_s": 16.83
+    },
+    {
+      "check": "api-demo",
+      "exit_code": 0,
+      "duration_s": 58.41
+    }
+  ],
+  "api_demo": {
+    "report_id": "7e0b671d-130d-4cb6-9686-8f70419a29ff",
+    "verdict": "BLOCK",
+    "coverage": "OBSERVED",
+    "rule_id": "schema.drop_column",
+    "affected_services": [
+      {
+        "slug": "order",
+        "version": "order-v1"
+      },
+      {
+        "slug": "user",
+        "version": "user-v1"
+      }
+    ]
+  },
+  "collector_and_browser_steps": [
+    {
+      "check": "browser-auth",
+      "exit_code": 0,
+      "duration_s": 8.36
+    },
+    {
+      "check": "demo-db",
+      "exit_code": 0,
+      "duration_s": 8.47
+    },
+    {
+      "check": "collector-build",
+      "exit_code": 0,
+      "duration_s": 9.61
+    },
+    {
+      "check": "collector",
+      "exit_code": 0,
+      "duration_s": 4.98
+    },
+    {
+      "check": "demo-bootstrap",
+      "exit_code": 0,
+      "duration_s": 53.2
+    },
+    {
+      "check": "real-workloads",
+      "exit_code": 0,
+      "duration_s": 9.38
+    },
+    {
+      "check": "browser-analysis",
+      "exit_code": 0,
+      "duration_s": 16.7
+    }
+  ],
+  "collector_and_browser": {
+    "auth": {
+      "registration": "passed",
+      "sign_in": "passed",
+      "sign_out": "passed"
+    },
+    "collector_tables": [
+      "orders",
+      "payments",
+      "users"
+    ],
+    "baseline_sha256": "ac0cf4848eb8688c3de08b9f6a2c5a7ab0c67c2ae3f485d285e4a69874ad558b",
+    "workloads": [
+      {
+        "service": "user",
+        "rows": 1,
+        "heartbeat_only": false
+      },
+      {
+        "service": "order",
+        "rows": 1,
+        "heartbeat_only": false
+      },
+      {
+        "service": "payment",
+        "rows": 1,
+        "heartbeat_only": false
+      }
+    ],
+    "browser_analysis": {
+      "dependency_coverage": "OBSERVED",
+      "coverage_versions": [
+        "user-v1",
+        "order-v1",
+        "payment-v1"
+      ],
+      "email_readers": [
+        "order-v1",
+        "user-v1"
+      ],
+      "report_url": "http://localhost:18088/reports/a3e8478d-3223-407b-aed1-7057ba856f5b",
+      "verdict": "BLOCK",
+      "severity": "HIGH",
+      "rehearsal": "SKIPPED",
+      "affected_versions": [
+        "order-v1",
+        "user-v1"
+      ],
+      "report_refresh": "passed",
+      "signed_out_report_access": "login_required"
+    }
+  },
+  "backend": [
+    {
+      "check": "pip-check",
+      "exit_code": 0,
+      "duration_s": 19.97
+    },
+    {
+      "check": "backend-lint",
+      "exit_code": 0,
+      "duration_s": 3.27
+    },
+    {
+      "check": "backend-unit",
+      "exit_code": 0,
+      "duration_s": 15.45,
+      "passed": 174
+    },
+    {
+      "check": "backend-contract",
+      "exit_code": 0,
+      "duration_s": 22.14,
+      "passed": 52
+    },
+    {
+      "check": "handoff-integration",
+      "exit_code": 0,
+      "duration_s": 91.36,
+      "passed": 26
+    }
+  ],
+  "frontend": [
+    {
+      "exit_code": 0,
+      "duration_s": 27.87,
+      "check": "frontend-npm-ci"
+    },
+    {
+      "exit_code": 0,
+      "duration_s": 3.58,
+      "check": "frontend-lint"
+    },
+    {
+      "exit_code": 0,
+      "duration_s": 50.33,
+      "check": "frontend-unit"
+    },
+    {
+      "exit_code": 0,
+      "duration_s": 16.88,
+      "check": "frontend-build"
+    }
+  ],
+  "frontend_unit_tests": 29,
+  "current_github_handoff_checks": [
+    {
+      "pull_number": 4,
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/4",
+      "head_sha": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+      "check_id": 154138650361,
+      "conclusion": "failure",
+      "report_url": "https://staging.migrationguard.test/reports/bcfb5c39-f065-41b1-a027-3481c4f879be"
+    },
+    {
+      "pull_number": 5,
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/5",
+      "head_sha": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+      "check_id": 154144384819,
+      "conclusion": "success",
+      "report_url": "https://staging.migrationguard.test/reports/90ef9915-c373-415d-abed-7b238b62e6c5"
+    },
+    {
+      "pull_number": 6,
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/6",
+      "head_sha": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+      "check_id": 154144941144,
+      "conclusion": "failure",
+      "report_url": "https://staging.migrationguard.test/reports/b7074ecf-633b-4ba2-9f59-fac538a6032f"
+    },
+    {
+      "pull_number": 7,
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/7",
+      "head_sha": "52755c865e72542286c26361914be4101ef833c6",
+      "check_id": 154145212605,
+      "conclusion": "failure",
+      "report_url": "https://staging.migrationguard.test/reports/08b52423-a74e-436f-8ed2-df3da1d34039"
+    },
+    {
+      "pull_number": 8,
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/8",
+      "head_sha": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+      "check_id": 154145755295,
+      "conclusion": "action_required",
+      "report_url": "https://staging.migrationguard.test/reports/291e94d1-5a8a-47d2-a54b-651edfc5f8e9"
+    }
+  ],
+  "cleanup": {
+    "project": "mg-task088-clean",
+    "remaining_project_containers": [],
+    "remaining_project_volumes": [],
+    "generated_credential_files_removed": true,
+    "duration_s": 6.09,
+    "verified_source_import_corrections": [
+      "backend/tests/integration/test_github_reconciliation.py",
+      "backend/tests/integration/test_operations.py",
+      "backend/tests/integration/test_staged_rename.py"
+    ],
+    "clean_clone_head": "9f394ea057a8c2b3e2c2faf852f30693ce82114a"
+  },
+  "verification_scope": "fresh Windows 11 clone with Linux Docker Desktop; verified local development, collector and authenticated UI; actual GitHub staging evidence rechecked; no hosted release or production promotion performed"
+}

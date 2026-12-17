@@ -1,0 +1,25 @@
+services:
+  api:
+    image: "${BACKEND_IMAGE:?Set the verified backend digest}"
+    build: !reset null
+    pull_policy: never
+  worker:
+    image: "${BACKEND_IMAGE:?Set the verified backend digest}"
+    build: !reset null
+    pull_policy: never
+  dispatcher:
+    image: "${BACKEND_IMAGE:?Set the verified backend digest}"
+    build: !reset null
+    pull_policy: never
+  migrate:
+    image: "${BACKEND_IMAGE:?Set the verified backend digest}"
+    build: !reset null
+    pull_policy: never
+  web:
+    image: "${WEB_IMAGE:?Set the verified web digest}"
+    build: !reset null
+    pull_policy: never
+    ports: !override
+      - "${PLATFORM_ADDRESS}:80:80"
+      - "${PLATFORM_ADDRESS}:443:443"
+      - "127.0.0.1:8443:8443"

@@ -30,11 +30,13 @@ class AnalysisEvidenceSnapshot(CreatedAt, Base):
     __table_args__ = (
         UniqueConstraint(*_SCOPE, "id"),
         ForeignKeyConstraint(
-            [*_SCOPE, "migration_id"], [f"migrations.{key}" for key in (*_SCOPE, "id")],
+            [*_SCOPE, "migration_id"],
+            [f"migrations.{key}" for key in (*_SCOPE, "id")],
             name="fk_analysis_evidence_migration_scope",
         ),
         ForeignKeyConstraint(
-            [*_SCOPE, "baseline_id"], [f"schema_snapshots.{key}" for key in (*_SCOPE, "id")],
+            [*_SCOPE, "baseline_id"],
+            [f"schema_snapshots.{key}" for key in (*_SCOPE, "id")],
             name="fk_analysis_evidence_baseline_scope",
         ),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256"),
@@ -56,6 +58,7 @@ class AnalysisEvidenceSnapshot(CreatedAt, Base):
     rules_version: Mapped[str] = mapped_column(String(64))
     engine_version: Mapped[str] = mapped_column(String(64))
     evidence: Mapped[dict] = mapped_column(JSONB, deferred=True)
+    inputs_expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AnalysisJob(CreatedAt, Base):
@@ -67,7 +70,8 @@ class AnalysisJob(CreatedAt, Base):
             name="fk_analysis_jobs_evidence_scope",
         ),
         ForeignKeyConstraint(
-            ["org_id", "requested_by"], ["memberships.org_id", "memberships.user_id"],
+            ["org_id", "requested_by"],
+            ["memberships.org_id", "memberships.user_id"],
             name="fk_analysis_jobs_requester_membership",
         ),
         UniqueConstraint(*_SCOPE, "idempotency_key", name="uq_analysis_jobs_scope_idempotency"),
@@ -84,17 +88,22 @@ class AnalysisJob(CreatedAt, Base):
         ),
         CheckConstraint(
             "(state <> 'FAILED' OR error_code IS NOT NULL) AND "
-            "(state <> 'COMPLETED' OR error_code IS NULL)", name="terminal_error",
+            "(state <> 'COMPLETED' OR error_code IS NULL)",
+            name="terminal_error",
         ),
         Index("ix_analysis_jobs_environment_history", *_SCOPE, "created_at", "id"),
         Index("ix_analysis_jobs_evidence", *_SCOPE, "evidence_snapshot_id"),
         Index("ix_analysis_jobs_input_key", *_SCOPE, "input_key"),
         Index(
-            "ix_analysis_jobs_queued", "updated_at", "id",
+            "ix_analysis_jobs_queued",
+            "updated_at",
+            "id",
             postgresql_where=text("state = 'QUEUED'"),
         ),
         Index(
-            "ix_analysis_jobs_expired_lease", "lease_expires_at", "id",
+            "ix_analysis_jobs_expired_lease",
+            "lease_expires_at",
+            "id",
             postgresql_where=text("state = 'RUNNING'"),
         ),
     )
@@ -116,7 +125,9 @@ class AnalysisJob(CreatedAt, Base):
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error_code: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
     )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -141,6 +152,7 @@ class AnalysisReport(CreatedAt, Base):
     coverage_reasons: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     rehearsal: Mapped[str] = mapped_column(String(7))
     verdict: Mapped[str] = mapped_column(String(6))
+    details_expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     verdict_reasons: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
 
 
@@ -172,10 +184,14 @@ class OutboxEvent(CreatedAt, Base):
         CheckConstraint("sequence >= 0 AND dispatch_attempts >= 0", name="counters"),
         CheckConstraint(
             "(lease_token IS NULL) = (lease_expires_at IS NULL) AND "
-            "(sent_at IS NULL OR lease_token IS NULL)", name="lease",
+            "(sent_at IS NULL OR lease_token IS NULL)",
+            name="lease",
         ),
         Index(
-            "ix_outbox_events_due", "available_at", "id", postgresql_where=text("sent_at IS NULL"),
+            "ix_outbox_events_due",
+            "available_at",
+            "id",
+            postgresql_where=text("sent_at IS NULL"),
         ),
     )
 
@@ -184,7 +200,8 @@ class OutboxEvent(CreatedAt, Base):
     kind: Mapped[str] = mapped_column(String(24))
     sequence: Mapped[int] = mapped_column(server_default="0")
     available_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(),
+        DateTime(timezone=True),
+        server_default=func.now(),
     )
     dispatch_attempts: Mapped[int] = mapped_column(server_default="0")
     lease_token: Mapped[UUID | None]
@@ -196,7 +213,8 @@ class RunnerCredential(CreatedAt, Base):
     __tablename__ = "runner_credentials"
     __table_args__ = (
         ForeignKeyConstraint(
-            [*_SCOPE], ["environments.org_id", "environments.project_id", "environments.id"],
+            [*_SCOPE],
+            ["environments.org_id", "environments.project_id", "environments.id"],
             name="fk_runner_credentials_environment_scope",
         ),
         CheckConstraint("token_hash ~ '^[0-9a-f]{64}$'", name="token_hash"),
@@ -230,7 +248,8 @@ class SandboxRun(CreatedAt, Base):
             "(runner_credential_id IS NOT NULL AND lease_id IS NOT NULL "
             "AND lease_expires_at IS NOT NULL AND started_at IS NOT NULL "
             "AND started_at < lease_expires_at "
-            "AND status <> 'QUEUED')", name="runner_lease",
+            "AND status <> 'QUEUED')",
+            name="runner_lease",
         ),
         CheckConstraint(
             "result_sha256 IS NULL OR (result_sha256 ~ '^[0-9a-f]{64}$' AND result IS NOT NULL "

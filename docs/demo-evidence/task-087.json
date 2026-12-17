@@ -1,0 +1,333 @@
+{
+  "verified_at": "2026-12-17",
+  "staging_controls": [
+    {
+      "job_id": "11a327a1-c4dd-4d9f-96f8-2e505f165323",
+      "report_id": "90ef9915-c373-415d-abed-7b238b62e6c5",
+      "run_id": "e2bc93b0-e6d6-457f-854e-583db71a53de",
+      "verdict": "PASS",
+      "severity": "LOW",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "affected_versions": [],
+      "sandbox_status": "PASSED",
+      "sandbox_result_sha256": "0646b987bdee959c1fcaaa9a500f5fcbab5cc79662a6b759fc0ae0249611151f",
+      "sandbox_image_digest": "sha256:2a67e62400c24dd4833fff61799f4e3c996c522014b2e1b1a58257b9fcec5987",
+      "sandbox_code": null,
+      "sandbox_sqlstate": null,
+      "coverage_reasons": [],
+      "verdict_reasons": [],
+      "rule_ids": [
+        "schema.add_nullable_column"
+      ],
+      "sandbox_elapsed_seconds": 6.016584,
+      "name": "additive",
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/5",
+      "signed_delivery_id": "0135c88c-f9f0-11f1-8044-d06f0b2fa50d",
+      "head_sha": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+      "base_sha": "151ed65f6b046cdd1f122327cb4fed73d42e7ad9",
+      "check_id": 154144384819,
+      "pull_number": 5,
+      "report_url": "https://staging.migrationguard.test/reports/90ef9915-c373-415d-abed-7b238b62e6c5",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "success",
+        "details_url": "https://staging.migrationguard.test/reports/90ef9915-c373-415d-abed-7b238b62e6c5",
+        "head_sha": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+        "id": 154144384819,
+        "status": "completed",
+        "title": "Compatibility verdict: PASS"
+      },
+      "latest_pr": {
+        "headRefOid": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+        "number": 5,
+        "state": "OPEN",
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/5"
+      }
+    },
+    {
+      "job_id": "ff882eb4-1ffa-4395-903a-93e26d766892",
+      "report_id": "b7074ecf-633b-4ba2-9f59-fac538a6032f",
+      "run_id": "47ce00db-9b03-4992-aa0f-617b20c83e8f",
+      "verdict": "BLOCK",
+      "severity": "HIGH",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "affected_versions": [
+        "order-v1",
+        "user-v1"
+      ],
+      "sandbox_status": "PASSED",
+      "sandbox_result_sha256": "7593ef11794a2f1cb35659d4e82ec3ad723fb4b95c72f2203e8d10e329cd3ff8",
+      "sandbox_image_digest": "sha256:2a67e62400c24dd4833fff61799f4e3c996c522014b2e1b1a58257b9fcec5987",
+      "sandbox_code": null,
+      "sandbox_sqlstate": null,
+      "coverage_reasons": [],
+      "verdict_reasons": [
+        "high_or_critical_severity"
+      ],
+      "rule_ids": [
+        "schema.rename_column"
+      ],
+      "sandbox_elapsed_seconds": 6.655918,
+      "name": "rename",
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/6",
+      "signed_delivery_id": "15934dae-f9f0-11f1-8ad7-4bf37a6933a5",
+      "head_sha": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+      "base_sha": "151ed65f6b046cdd1f122327cb4fed73d42e7ad9",
+      "check_id": 154144941144,
+      "pull_number": 6,
+      "report_url": "https://staging.migrationguard.test/reports/b7074ecf-633b-4ba2-9f59-fac538a6032f",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/b7074ecf-633b-4ba2-9f59-fac538a6032f",
+        "head_sha": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+        "id": 154144941144,
+        "status": "completed",
+        "title": "Compatibility verdict: BLOCK"
+      },
+      "latest_pr": {
+        "headRefOid": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+        "number": 6,
+        "state": "OPEN",
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/6"
+      }
+    },
+    {
+      "job_id": "0457eaa7-7ca5-44cf-8b8a-2b85be8e7eea",
+      "report_id": "08b52423-a74e-436f-8ed2-df3da1d34039",
+      "run_id": "0b73a71e-5a5f-46e6-a931-3f9a76e12a06",
+      "verdict": "BLOCK",
+      "severity": "HIGH",
+      "coverage": "OBSERVED",
+      "rehearsal": "FAILED",
+      "affected_versions": [
+        "order-v1",
+        "payment-v1",
+        "user-v1"
+      ],
+      "sandbox_status": "FAILED",
+      "sandbox_result_sha256": "a1c486ea9276931f4fcb6093113e2aaa9d9d828a73b62982e6e19bd128284bd7",
+      "sandbox_image_digest": "sha256:2a67e62400c24dd4833fff61799f4e3c996c522014b2e1b1a58257b9fcec5987",
+      "sandbox_code": "sql_error",
+      "sandbox_sqlstate": "2BP01",
+      "coverage_reasons": [],
+      "verdict_reasons": [
+        "high_or_critical_severity",
+        "rehearsal_failed"
+      ],
+      "rule_ids": [
+        "schema.drop_column"
+      ],
+      "sandbox_elapsed_seconds": 6.541229,
+      "name": "invalid",
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/7",
+      "signed_delivery_id": "1f1bf98e-f9f0-11f1-8de1-3f5fa93cb474",
+      "head_sha": "52755c865e72542286c26361914be4101ef833c6",
+      "base_sha": "151ed65f6b046cdd1f122327cb4fed73d42e7ad9",
+      "check_id": 154145212605,
+      "pull_number": 7,
+      "report_url": "https://staging.migrationguard.test/reports/08b52423-a74e-436f-8ed2-df3da1d34039",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/08b52423-a74e-436f-8ed2-df3da1d34039",
+        "head_sha": "52755c865e72542286c26361914be4101ef833c6",
+        "id": 154145212605,
+        "status": "completed",
+        "title": "Compatibility verdict: BLOCK"
+      },
+      "latest_pr": {
+        "headRefOid": "52755c865e72542286c26361914be4101ef833c6",
+        "number": 7,
+        "state": "OPEN",
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/7"
+      }
+    },
+    {
+      "job_id": "67619ca5-f03d-425e-9e01-129ec46cb785",
+      "report_id": "291e94d1-5a8a-47d2-a54b-651edfc5f8e9",
+      "run_id": "5df09fdb-3846-4817-b186-e5d3a016029c",
+      "verdict": "REVIEW",
+      "severity": "LOW",
+      "coverage": "UNKNOWN",
+      "rehearsal": "PASSED",
+      "affected_versions": [],
+      "sandbox_status": "PASSED",
+      "sandbox_result_sha256": "9d76f8a25ca101f19c5d3a0c7351ec045810f349fd20c10cd97fc49d61f8d055",
+      "sandbox_image_digest": "sha256:2a67e62400c24dd4833fff61799f4e3c996c522014b2e1b1a58257b9fcec5987",
+      "sandbox_code": null,
+      "sandbox_sqlstate": null,
+      "coverage_reasons": [
+        "missing_heartbeat"
+      ],
+      "verdict_reasons": [
+        "unknown_coverage"
+      ],
+      "rule_ids": [
+        "schema.add_nullable_column"
+      ],
+      "sandbox_elapsed_seconds": 6.212232,
+      "name": "missing",
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/8",
+      "signed_delivery_id": "2b3796e2-f9f0-11f1-9224-83bd18552383",
+      "head_sha": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+      "base_sha": "151ed65f6b046cdd1f122327cb4fed73d42e7ad9",
+      "check_id": 154145755295,
+      "pull_number": 8,
+      "report_url": "https://staging.migrationguard.test/reports/291e94d1-5a8a-47d2-a54b-651edfc5f8e9",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "action_required",
+        "details_url": "https://staging.migrationguard.test/reports/291e94d1-5a8a-47d2-a54b-651edfc5f8e9",
+        "head_sha": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+        "id": 154145755295,
+        "status": "completed",
+        "title": "Compatibility verdict: REVIEW"
+      },
+      "latest_pr": {
+        "headRefOid": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+        "number": 8,
+        "state": "OPEN",
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/8"
+      }
+    }
+  ],
+  "staging_browser_reports": [
+    {
+      "name": "additive",
+      "report_url": "https://staging.migrationguard.test/reports/90ef9915-c373-415d-abed-7b238b62e6c5",
+      "verdict": "PASS",
+      "severity": "LOW",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "browser_tls_verified": true
+    },
+    {
+      "name": "rename",
+      "report_url": "https://staging.migrationguard.test/reports/b7074ecf-633b-4ba2-9f59-fac538a6032f",
+      "verdict": "BLOCK",
+      "severity": "HIGH",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "browser_tls_verified": true
+    },
+    {
+      "name": "invalid",
+      "report_url": "https://staging.migrationguard.test/reports/08b52423-a74e-436f-8ed2-df3da1d34039",
+      "verdict": "BLOCK",
+      "severity": "HIGH",
+      "coverage": "OBSERVED",
+      "rehearsal": "FAILED",
+      "browser_tls_verified": true
+    },
+    {
+      "name": "missing",
+      "report_url": "https://staging.migrationguard.test/reports/291e94d1-5a8a-47d2-a54b-651edfc5f8e9",
+      "verdict": "REVIEW",
+      "severity": "LOW",
+      "coverage": "UNKNOWN",
+      "rehearsal": "PASSED",
+      "browser_tls_verified": true
+    }
+  ],
+  "temporary_missing_coverage": {
+    "deliberate_missing_version": "payment-coverage-control-v1",
+    "deployment_id": "77195bc9-7527-4a54-89fc-95ca03ef9932",
+    "status": "UNKNOWN",
+    "reasons": [
+      "missing_heartbeat"
+    ],
+    "last_heartbeat": null
+  },
+  "coverage_restoration": {
+    "temporary_version_retired": true,
+    "coverage_restored": "OBSERVED",
+    "active_versions": [
+      "order-v1",
+      "payment-v1",
+      "user-v1"
+    ]
+  },
+  "original_staging_target_columns": [
+    "id",
+    "email",
+    "display_name",
+    "created_at"
+  ],
+  "runner_guest_cleanup": "confirmed",
+  "staging_health": {
+    "postgresql": true,
+    "redis": true
+  },
+  "staged_rename_evidence": {
+    "contract": {
+      "duplicate_value_rejected": true,
+      "premature_affected_versions": [
+        "user-v1",
+        "order-v1"
+      ],
+      "reviewed_affected_versions": [],
+      "reviewed_historical_versions": [
+        "user-v1",
+        "order-v1"
+      ],
+      "reviewer_requirements": [
+        "Deployed versions: inventory lists no active version that reads or writes email. In the report, user-v1 and order-v1 appear only as historical evidence and the affected list is empty.",
+        "Query evidence: telemetry from user-v2 and order-v2 since the reader switch shows reads of email_address only, with OBSERVED coverage and current heartbeats.",
+        "Backfill: invariants.sql reported 0 missing, 0 unsynchronized and 0 duplicate rows after the last batch, and the trigger rejected diverging writes since then.",
+        "Rollback window: the agreed window after retiring the v1 versions has passed, so no redeploy of user-v1 or order-v1 is planned.",
+        "Rare paths: batch jobs, reports, admin scripts and declared dependencies have been reviewed for email. Unobserved readers are added as declared dependencies.",
+        "Decision: the HIGH drop_column finding still blocks automated merge. The owner records the exception in the organization's change-control process, citing this evidence."
+      ],
+      "v1_read_and_write_rejected": true,
+      "v2_and_payment_passed": true,
+      "verdict": "BLOCK"
+    },
+    "dual_write_and_backfill": {
+      "backfill_progress_while_writer_locked_row": 500,
+      "batches": [
+        500,
+        500,
+        202
+      ],
+      "catchup_rows": 0,
+      "divergent_write_rejected": true,
+      "invariants": {
+        "duplicates": 0,
+        "missing": 0,
+        "total": 1205,
+        "unsynchronized": 0
+      },
+      "old_and_new_writers_synchronized": true,
+      "overlapping_writer_synchronized": true,
+      "verdict": "REVIEW"
+    },
+    "expand": {
+      "existing_rows_unchanged": 3,
+      "initial_missing_values": 1203,
+      "verdict": "PASS"
+    },
+    "reader_switch": {
+      "invariants": {
+        "duplicates": 0,
+        "missing": 0,
+        "total": 1205,
+        "unsynchronized": 0
+      },
+      "order_readers_match": 3,
+      "payment_id_checks": 3,
+      "rollback_writer_passed": true,
+      "user_readers_match": 1205,
+      "verdict": "REVIEW"
+    }
+  },
+  "staged_rename_scope": "disposable PostgreSQL target on dedicated staging runner with real migrations, catalog collection and controlled version evidence",
+  "regression": {
+    "passed": 397,
+    "skipped": 2,
+    "warning": 1
+  },
+  "verification_mode": "task 086 immutable staging image and scoped temporary reconciler preview; current source independently tested"
+}

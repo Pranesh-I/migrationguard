@@ -24,13 +24,17 @@ _FINDING = TypeAdapter(Finding)
 
 @router.get("/environments/{environment_id}/reports")
 def list_reports(
-    environment_id: UUID, user: CurrentUser, db: DB, paging: Paging,
+    environment_id: UUID,
+    user: CurrentUser,
+    db: DB,
+    paging: Paging,
 ) -> Page[ReportSummary]:
     _, environment = inventory.get_environment_scope(db, environment_id, user.id)
     query = select(AnalysisReport).join(AnalysisJob).where(*history.environment_jobs(environment))
     rows, cursor = inventory.page(db, query, AnalysisReport, paging.limit, paging.cursor)
     return Page[ReportSummary](
-        items=[ReportSummary.model_validate(row) for row in rows], next_cursor=cursor,
+        items=[ReportSummary.model_validate(row) for row in rows],
+        next_cursor=cursor,
     )
 
 
@@ -47,9 +51,17 @@ def get_report(report_id: UUID, user: CurrentUser, db: DB) -> ReportDetail:
     if row is None:
         raise ApiError(404, "not_found", "Report not found")
     history.get_job(db, row.job_id, user.id)
-    findings = db.scalars(select(AnalysisFinding.details).where(
-        AnalysisFinding.report_id == row.id,
-    ).order_by(AnalysisFinding.position))
+    if row.details_expired_at is not None:
+        raise ApiError(
+            410, "report_details_expired", "Report details expired; its summary remains in history"
+        )
+    findings = db.scalars(
+        select(AnalysisFinding.details)
+        .where(
+            AnalysisFinding.report_id == row.id,
+        )
+        .order_by(AnalysisFinding.position)
+    )
     return report_detail(row, findings)
 
 

@@ -1,0 +1,36 @@
+# Use with compose.yaml on a dedicated platform VM. All certificate/key files
+# are host-local; the runner credential never enters a platform container.
+services:
+  web:
+    restart: unless-stopped
+    ports: !override
+      - "${PLATFORM_ADDRESS:?Set the platform VM address}:80:80"
+      - "${PLATFORM_ADDRESS:?Set the platform VM address}:443:443"
+      - "127.0.0.1:8443:8443"
+    environment:
+      PLATFORM_HOST: "${PLATFORM_HOST:?Set its DNS name}"
+      RUNNER_ADDRESS: "${RUNNER_ADDRESS:?Set its dedicated runner VM address}"
+    volumes:
+      - ./infra/deploy/https.conf.template:/etc/nginx/templates/default.conf.template:ro
+    secrets: [tls_cert, tls_key]
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+  api:
+    restart: unless-stopped
+    environment:
+      APP_ORIGIN: "https://${PLATFORM_HOST:?Set its DNS name}"
+  worker:
+    restart: unless-stopped
+  dispatcher:
+    profiles: !reset []
+    restart: unless-stopped
+  platform-db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+
+secrets:
+  tls_cert:
+    file: "${TLS_CERT_FILE:?Set the host-local certificate file}"
+  tls_key:
+    file: "${TLS_KEY_FILE:?Set the restricted host-local private key file}"

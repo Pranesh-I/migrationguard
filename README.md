@@ -4,14 +4,14 @@ MigrationGuard evaluates proposed PostgreSQL migrations against a schema baselin
 
 ## Local development
 
-Use Python 3.12, Node.js 24, and Docker with Linux containers. From the repository root:
+Use Git, Python 3.12 and Docker with Linux containers and the Compose plugin. Node.js 24 is required for frontend work outside Docker. The [clean-clone guide](docs/runbooks/clean-clone.md) covers installation, isolated development, authentication, the collector and verification. From the repository root:
 
 ```powershell
 python scripts/dev_env.py
 docker compose config --quiet
-docker compose up --build -d --wait
-docker compose run --rm migrate
-docker compose up -d --build dispatcher
+docker compose up --build -d --wait platform-db redis
+docker compose run --rm --build migrate
+docker compose up --build -d --wait api web worker dispatcher
 curl.exe -fsS http://localhost:8080/healthz
 curl.exe -fsS http://localhost:8080/readyz
 ```
@@ -97,20 +97,19 @@ Any other statement becomes a MEDIUM `schema.unsupported_operation` finding with
 
 ## Release-candidate verification
 
-Task 078 runs the same checks locally and on a PR to protected `main`. Use a
-clean clone of the candidate branch, Python 3.12, Node 24 and Linux Docker.
+The release-candidate workflow runs the required checks locally and on a PR to protected `main`. Use a clean clone of the candidate branch, Python 3.12, Node 24 and Linux Docker.
 Keep the development stack's unique credentials in its ignored `.env` file.
 Use a unique Compose project name and port for the clone so its database and
 networks are isolated from existing development work.
 
 ```sh
-git clone --branch phase/dashboard-verification-second-half https://github.com/Pranesh-I/migrationguard.git migrationguard-rc
+git clone --branch phase/release-and-handoff https://github.com/Pranesh-I/migrationguard.git migrationguard-rc
 cd migrationguard-rc
 python scripts/dev_env.py --port 18078
 docker compose -p migrationguard-rc config --quiet
-docker compose -p migrationguard-rc up --build -d --wait
-docker compose -p migrationguard-rc run --rm migrate
-docker compose -p migrationguard-rc up -d --build dispatcher
+docker compose -p migrationguard-rc up --build -d --wait platform-db redis
+docker compose -p migrationguard-rc run --rm --build migrate
+docker compose -p migrationguard-rc up --build -d --wait api web worker dispatcher
 python scripts/demo-api.py --origin http://localhost:18078
 ```
 
@@ -194,7 +193,26 @@ Stop only this verification stack after use:
 docker compose -p migrationguard-rc --profile demo --profile jobs down
 ```
 
+## Operator handoff
+
+Start with the [clean-clone guide](docs/runbooks/clean-clone.md) to reproduce the local workflow and the [operator handoff](docs/runbooks/operator-handoff.md) for environment ownership, release admission, credentials, monitoring, incident recovery and acceptance evidence.
+
+The [ShopSphere demo record](docs/demo.md) includes authenticated staging report captures and current-head GitHub check links for the golden PR and the four controls. The staged migration fixture records bounded backfill, synchronized readers and contract review requirements. The [architecture decision records](docs/adr/README.md) explain the technology and trust-boundary decisions.
+
+The initial operational targets are staging submission p95 below 500 ms, oldest queued work below 120 seconds, and restore within one hour from a recovery point at most 24 hours old. See [measured performance](docs/runbooks/performance.md), [backup and recovery](docs/runbooks/backup.md), and [incident and retention policy](docs/runbooks/incidents.md). Production capacity requires measurements on the deployment and representative workload. After retention expires, original migration or frozen input details and exact replay may no longer be available; report hashes, summaries and access controls are preserved according to the documented policy.
+
 ## Repository layout
+
+For the separate local VMware staging and production platforms and dedicated
+runners, see [local host provisioning](docs/runbooks/local-vmware-hosts.md).
+Use [environment operations](docs/runbooks/environment-ops.md) for protected
+runtime secrets, deployment SSH access and host monitoring.
+The [immutable release workflow](docs/runbooks/immutable-release.md) builds the
+backend and web images once and attaches their digest manifest to versioned releases.
+The [delivery workflow](docs/runbooks/staging-production-delivery.md) deploys that
+manifest to staging and promotes the same signed result to reviewed production.
+The [backup runbook](docs/runbooks/backup.md) covers encrypted database backups,
+off-host verification, clean restoration and Redis job recovery.
 
 | Directory | Purpose |
 | --- | --- |
@@ -209,6 +227,9 @@ docker compose -p migrationguard-rc --profile demo --profile jobs down
 
 ## Naming conventions
 
+- Keep Release and handoff tasks 079–090 together on `phase/release-and-handoff`.
+  Commit each task on that shared branch and preserve the individual commits
+  with a normal merge commit when merging the phase PR.
 - Use `main` as the default branch. Name work branches with a short type prefix and a kebab-case description, such as `feat/snapshot-import` or `fix/query-parser`.
 - Use `snake_case` for Python packages, modules, functions, and PostgreSQL identifiers. Name React components and their files in `PascalCase`, such as `MigrationReport.tsx`.
 - Use kebab-case for filenames and directories outside language-specific naming conventions, such as `snapshot-import.md`. Name architecture decision records `NNNN-short-title.md` and keep them in `docs/adr/`.

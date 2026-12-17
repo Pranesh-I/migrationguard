@@ -100,7 +100,8 @@ def test_database_freezes_job_inputs_and_evidence(db, queued_job):
     job, evidence = queued_job
     for statement, message in (
         (update(AnalysisEvidenceSnapshot).where(AnalysisEvidenceSnapshot.id == evidence.id)
-         .values(evidence={}), "analysis evidence snapshots are immutable"),
+         .values(evidence={}),
+         "inputs are immutable; expiry requires the owner retention operation"),
         (delete(AnalysisEvidenceSnapshot).where(AnalysisEvidenceSnapshot.id == evidence.id),
          "analysis evidence snapshots are immutable"),
         (update(AnalysisJob).where(AnalysisJob.id == job.id).values(rerun_generation=41),

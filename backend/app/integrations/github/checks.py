@@ -95,7 +95,9 @@ def publish_once(database: Database, settings: Settings, github: GitHubClient) -
                         if (
                             pull.state != "open" or pull.base.repo is None
                             or pull.base.repo.id != repo
-                            or events.input_key(binding, revision) != run.input_key
+                            or events.input_key(
+                                binding, revision, events.approved_recipe(db, binding),
+                            ) != run.input_key
                         ):
                             run.superseded_at = now
                         else:
