@@ -123,7 +123,16 @@ def test_production_requires_actual_recorded_review(environment, reviews, allowe
             delivery.verify_delivery_job(Client(), 3, 1, environment)
 
 
-def test_asset_redirect_drops_authorization(monkeypatch):
+@pytest.mark.parametrize(
+    "path,accept,location",
+    [
+        ("/repos/owner/repo/releases/assets/1", "application/octet-stream",
+         "https://release-assets.githubusercontent.com/fixture"),
+        ("/repos/owner/repo/actions/artifacts/1/zip", "application/vnd.github+json",
+         "https://fixture.blob.core.windows.net/receipt.zip"),
+    ],
+)
+def test_asset_redirect_drops_authorization(monkeypatch, path, accept, location):
     requests = []
 
     class Response:
@@ -144,14 +153,15 @@ def test_asset_redirect_drops_authorization(monkeypatch):
                     request.full_url,
                     302,
                     "redirect",
-                    {"Location": "https://release-assets.githubusercontent.com/fixture"},
+                    {"Location": location},
                     None,
                 )
             return Response()
 
     monkeypatch.setattr(delivery, "build_opener", lambda *args: Opener())
-    assert delivery.GitHub("fixture-token").read("/fixture", binary=True) == b"fixture"
+    assert delivery.GitHub("fixture-token").read(path, binary=True) == b"fixture"
     assert requests[0].get_header("Authorization") == "Bearer fixture-token"
+    assert requests[0].get_header("Accept") == accept
     assert requests[1].get_header("Authorization") is None
 
 
