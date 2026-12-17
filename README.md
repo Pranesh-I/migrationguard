@@ -220,6 +220,9 @@ off-host verification, clean restoration and Redis job recovery.
 
 ## Naming conventions
 
+- Keep Release and handoff tasks 079–090 together on `phase/release-and-handoff`.
+  Commit each task on that shared branch and preserve the individual commits
+  with a normal merge commit when merging the phase PR.
 - Use `main` as the default branch. Name work branches with a short type prefix and a kebab-case description, such as `feat/snapshot-import` or `fix/query-parser`.
 - Use `snake_case` for Python packages, modules, functions, and PostgreSQL identifiers. Name React components and their files in `PascalCase`, such as `MigrationReport.tsx`.
 - Use kebab-case for filenames and directories outside language-specific naming conventions, such as `snapshot-import.md`. Name architecture decision records `NNNN-short-title.md` and keep them in `docs/adr/`.
