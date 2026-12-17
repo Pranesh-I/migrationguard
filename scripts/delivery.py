@@ -47,11 +47,18 @@ class GitHub:
         self.token = token
 
     def read(self, path, *, binary=False, limit=2 * 1024 * 1024):
+        # Actions artifact ZIPs use the standard GitHub API media type even
+        # though their redirected response is binary. Release assets use octet-stream.
+        accept = (
+            "application/octet-stream"
+            if binary and "/releases/assets/" in path
+            else "application/vnd.github+json"
+        )
         request = Request(
             "https://api.github.com" + path,
             headers={
                 "Authorization": "Bearer " + self.token,
-                "Accept": "application/octet-stream" if binary else "application/vnd.github+json",
+                "Accept": accept,
                 "User-Agent": "MigrationGuard-delivery",
                 "X-GitHub-Api-Version": "2026-03-10",
             },
