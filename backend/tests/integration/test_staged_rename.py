@@ -11,14 +11,13 @@ from uuid import UUID
 
 import psycopg
 import pytest
-from psycopg import errors
-
 from app.analysis.parser import project_migration
 from app.analysis.rules import Severity, evaluate_rules
 from app.analysis.schema import canonicalize_manifest
 from app.analysis.verdict import RehearsalStatus, evaluate_verdict
 from app.api.schemas.dependencies import CoverageSummary, ObservedDependency
 from app.db.models import MigrationFile
+from psycopg import errors
 from tests.integration.test_schema_collector import ROOT, isolated_target, run_collector
 
 pytestmark = pytest.mark.integration
@@ -119,7 +118,7 @@ def test_plan_describes_each_stage_and_every_version_exists():
     assert len(PLAN[-1]["removal_review"]) >= 5
 
 
-def test_staged_rename_keeps_old_and_new_reads_working_until_contract():
+def test_staged_rename_keeps_old_and_new_reads_working_until_contract(record_property):
     expand, dual_write, switch, contract = PLAN
     with isolated_target() as (collector, owner), psycopg.connect(owner, autocommit=True) as db:
         db.execute("DROP VIEW public.directory")
@@ -138,7 +137,8 @@ def test_staged_rename_keeps_old_and_new_reads_working_until_contract():
             (EXTRA_USERS,),
         )
         assert _read(db, "user-v2", users[0]) is None
-        assert _invariants(db)["missing"] == len(users) + EXTRA_USERS
+        expand_missing = _invariants(db)["missing"]
+        assert expand_missing == len(users) + EXTRA_USERS
 
         # 2. Dual write and backfill. Each writer version keeps both columns equal.
         _analyze(collector, dual_write, _evidence(dual_write["active_versions"]))
@@ -147,7 +147,17 @@ def test_staged_rename_keeps_old_and_new_reads_working_until_contract():
         new_writer = _insert(db, "user-v2", "new.v2@example.test")
         assert _read(db, "user-v2", old_writer) == "new.v1@example.test"
         assert _read(db, "user-v1", new_writer) == "new.v2@example.test"
-        batches = _backfill(db)
+        # An old writer holds a row lock while the separate backfill transaction runs.
+        # SKIP LOCKED must make progress, while the trigger synchronizes the writer's row.
+        with psycopg.connect(owner) as overlapping_writer:
+            _update(overlapping_writer, "user-v1", users[0], "during.backfill@example.test")
+            first_batch = db.execute((FIXTURES / "backfill-batch.sql").read_text(
+                encoding="utf-8",
+            )).rowcount
+            assert first_batch == 500
+            assert _read(db, "user-v2", users[0]) is None
+        assert _read(db, "user-v2", users[0]) == "during.backfill@example.test"
+        batches = [first_batch, *_backfill(db)]
         assert len(batches) >= 3 and max(batches) <= 500, "bounded, resumable batches"
         assert _backfill(db) == [], "a finished backfill is a no-op"
         # Concurrent writes after the backfill stay synchronized in both directions.
@@ -166,17 +176,28 @@ def test_staged_rename_keeps_old_and_new_reads_working_until_contract():
         # 3. Reader switch. Old and new readers coexist and agree for every user.
         _analyze(collector, switch, _evidence(switch["active_versions"]))
         _apply(db, switch)
-        for user in (*users, old_writer, new_writer):
+        all_users = [row[0] for row in db.execute("SELECT id FROM public.users ORDER BY id")]
+        assert len(all_users) == invariants["total"]
+        order_users = [row[0] for row in db.execute(
+            "SELECT DISTINCT user_id FROM public.orders ORDER BY user_id",
+        )]
+        payment_users = [row[0] for row in db.execute(
+            "SELECT DISTINCT o.user_id FROM public.payments p JOIN public.orders o "
+            "ON o.id = p.order_id ORDER BY o.user_id",
+        )]
+        for user in all_users:
             assert _read(db, "user-v1", user) == _read(db, "user-v2", user)
-        for user in users[:2]:
+        for user in order_users:
             assert _read(db, "order-v1", user) == _read(db, "order-v2", user)
+        for user in payment_users:
             assert _read(db, "payment-v1", user) == user
         # Rollback window: a redeployed v1 writer still works and stays in sync.
         _update(db, "user-v1", users[0], "avery.rollback@example.test")
         assert _read(db, "order-v2", users[0]) == "avery.rollback@example.test"
         with pytest.raises(errors.NotNullViolation):
             db.execute("UPDATE public.users SET email = NULL WHERE id = %s", (users[0],))
-        assert _invariants(db)["unsynchronized"] == 0
+        switch_invariants = _invariants(db)
+        assert switch_invariants == invariants
 
         # 4. Contract. Analysis against the expanded schema separates retired and active users.
         premature = _analyze(collector, contract, _evidence(switch["active_versions"]))
@@ -185,17 +206,14 @@ def test_staged_rename_keeps_old_and_new_reads_working_until_contract():
         ))
         expected = contract["expected_analysis"]
         drop, = (f for f in premature.findings if f.rule_id == "schema.drop_column")
-        assert [v.version for v in drop.affected_versions] == (
-            expected["premature_drop_affected_versions"]
-        )
+        premature_affected = [v.version for v in drop.affected_versions]
+        assert premature_affected == expected["premature_drop_affected_versions"]
         drop, = (f for f in reviewed.findings if f.rule_id == "schema.drop_column")
         assert drop.severity == Severity.HIGH
-        assert [v.version for v in drop.affected_versions] == (
-            expected["drop_column_affected_versions"]
-        )
-        assert [v.version for v in drop.historical_evidence] == (
-            expected["drop_column_historical_versions"]
-        )
+        reviewed_affected = [v.version for v in drop.affected_versions]
+        reviewed_historical = [v.version for v in drop.historical_evidence]
+        assert reviewed_affected == expected["drop_column_affected_versions"]
+        assert reviewed_historical == expected["drop_column_historical_versions"]
         _apply(db, contract)
         for version in ("user-v2", "order-v2", "payment-v1"):
             assert _read(db, version, users[0]) is not None
@@ -208,3 +226,39 @@ def test_staged_rename_keeps_old_and_new_reads_working_until_contract():
                 _read(db, version, users[0])
         with pytest.raises(errors.UndefinedColumn):
             _insert(db, "user-v1", "too.late@example.test")
+
+        record_property("staged_rename_evidence", json.dumps({
+            "expand": {
+                "verdict": expand["expected_analysis"]["verdict_with_passed_rehearsal"],
+                "existing_rows_unchanged": len(users),
+                "initial_missing_values": expand_missing,
+            },
+            "dual_write_and_backfill": {
+                "verdict": dual_write["expected_analysis"]["verdict_with_passed_rehearsal"],
+                "batches": batches,
+                "catchup_rows": 0,
+                "old_and_new_writers_synchronized": True,
+                "overlapping_writer_synchronized": True,
+                "backfill_progress_while_writer_locked_row": first_batch,
+                "divergent_write_rejected": True,
+                "invariants": invariants,
+            },
+            "reader_switch": {
+                "verdict": switch["expected_analysis"]["verdict_with_passed_rehearsal"],
+                "user_readers_match": len(all_users),
+                "order_readers_match": len(order_users),
+                "payment_id_checks": len(payment_users),
+                "rollback_writer_passed": True,
+                "invariants": switch_invariants,
+            },
+            "contract": {
+                "verdict": expected["verdict_with_passed_rehearsal"],
+                "premature_affected_versions": premature_affected,
+                "reviewed_affected_versions": reviewed_affected,
+                "reviewed_historical_versions": reviewed_historical,
+                "v2_and_payment_passed": True,
+                "v1_read_and_write_rejected": True,
+                "duplicate_value_rejected": True,
+                "reviewer_requirements": contract["removal_review"],
+            },
+        }, sort_keys=True))
