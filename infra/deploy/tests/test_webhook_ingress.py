@@ -62,3 +62,15 @@ def test_unready_public_endpoint_never_updates_github(monkeypatch):
     monkeypatch.setattr(ingress, "verify_public", unready)
     with pytest.raises(RuntimeError, match="Public endpoint unavailable"):
         ingress.cutover("https://fixture.trycloudflare.com")
+
+
+def test_tunnel_rejects_legacy_shared_or_unexpected_identity(monkeypatch):
+    for uid, gid in ((999, 999), (18061, 999), (999, 18061), (0, 0)):
+        monkeypatch.setattr(
+            ingress.pwd, "getpwnam", lambda _: SimpleNamespace(pw_uid=uid, pw_gid=gid),
+        )
+        with pytest.raises(ValueError, match="reserved host identity"):
+            ingress.tunnel_account()
+    approved = SimpleNamespace(pw_uid=18061, pw_gid=18061)
+    monkeypatch.setattr(ingress.pwd, "getpwnam", lambda _: approved)
+    assert ingress.tunnel_account() is approved

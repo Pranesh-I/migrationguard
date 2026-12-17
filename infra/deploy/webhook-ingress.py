@@ -26,6 +26,8 @@ from app.integrations.github.client import _app_jwt  # noqa: E402
 
 PATH = "/api/v1/webhooks/github"
 STATE = Path("/etc/migrationguard/webhook-ingress-state.json")
+TUNNEL_UID = 18061
+TUNNEL_GID = 18061
 
 
 def settings():
@@ -141,6 +143,13 @@ def cutover(origin):
     print(json.dumps({"event": "webhook_cutover", "origin_tls_verified": True}), flush=True)
 
 
+def tunnel_account():
+    account = pwd.getpwnam("mg-tunnel")
+    if (account.pw_uid, account.pw_gid) != (TUNNEL_UID, TUNNEL_GID):
+        raise ValueError("Webhook tunnel requires the reserved host identity")
+    return account
+
+
 def main():
     if (
         os.geteuid() != 0
@@ -148,7 +157,7 @@ def main():
     ):
         raise ValueError("Webhook ingress belongs only on staging")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    account = pwd.getpwnam("mg-tunnel")
+    account = tunnel_account()
 
     def isolate():
         os.setgroups([])

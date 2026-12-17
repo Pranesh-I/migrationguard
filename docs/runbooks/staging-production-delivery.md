@@ -132,8 +132,15 @@ run `install-webhook-ingress.sh` as the staging administrator. The manager
 checks local signed readiness, waits for public DNS/TLS and a signed public
 ping, then updates only the staging App's webhook URL, retaining SSL verification.
 Its root-private state file records previous/current URL and update time. The
-tunnel process runs as `mg-tunnel`, without secrets or sudo. The App key stays
-with the root manager, outside that process.
+tunnel process runs as `mg-tunnel` with reserved host-only UID/GID `18061`,
+without secrets or sudo. The App key stays with the root manager, outside that
+process. The installer rejects a conflicting identity. During a reviewed upgrade
+from the legacy dynamically assigned account, quiesce the staging services that
+share its old UID before changing the tunnel identity. The service also applies
+`ProtectProc=invisible` and removes `CAP_SYS_PTRACE`. Verify the new account is
+distinct from all running platform container identities and that the tunnel
+cannot read a same-mode benign container canary through `/proc/PID/root`.
+See [systemd execution isolation](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html).
 
 Quick tunnel addresses change after restart and can take several minutes to
 resolve. This local staging setup depends on the workstation network and the

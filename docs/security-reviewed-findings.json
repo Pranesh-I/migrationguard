@@ -581,6 +581,56 @@
   },
   {
     "target": "backend",
+    "id": "CVE-2026-119586",
+    "package": "libsqlite3-0",
+    "version": "3.40.1-2+deb12u2",
+    "reason": "The affected SQLite shell .recover command requires the sqlite3 CLI, which is absent in the fresh runtime. The application uses PostgreSQL and does not recover SQLite databases. Fresh no-cache build confirmed the affected version; Debian bookworm has no fixed package listed. See https://security-tracker.debian.org/tracker/CVE-2026-119586.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 089 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-137717",
+    "package": "libgssapi-krb5-2",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "The affected Kerberos KDC server request parser requires krb5kdc, which is absent in the fresh runtime. PostgreSQL uses password authentication and the application does not provide a KDC. Fresh no-cache build confirmed the affected version; Debian bookworm has no fixed package listed. See https://security-tracker.debian.org/tracker/CVE-2026-137717.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 089 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-137717",
+    "package": "libk5crypto3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "The affected Kerberos KDC server request parser requires krb5kdc, which is absent in the fresh runtime. PostgreSQL uses password authentication and the application does not provide a KDC. Fresh no-cache build confirmed the affected version; Debian bookworm has no fixed package listed. See https://security-tracker.debian.org/tracker/CVE-2026-137717.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 089 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-137717",
+    "package": "libkrb5-3",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "The affected Kerberos KDC server request parser requires krb5kdc, which is absent in the fresh runtime. PostgreSQL uses password authentication and the application does not provide a KDC. Fresh no-cache build confirmed the affected version; Debian bookworm has no fixed package listed. See https://security-tracker.debian.org/tracker/CVE-2026-137717.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 089 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-137717",
+    "package": "libkrb5support0",
+    "version": "1.20.1-2+deb12u5",
+    "reason": "The affected Kerberos KDC server request parser requires krb5kdc, which is absent in the fresh runtime. PostgreSQL uses password authentication and the application does not provide a KDC. Fresh no-cache build confirmed the affected version; Debian bookworm has no fixed package listed. See https://security-tracker.debian.org/tracker/CVE-2026-137717.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 089 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
     "id": "CVE-2026-16742",
     "package": "libsystemd0",
     "version": "252.39-1~deb12u2",
@@ -697,6 +747,16 @@
     "reason": "These advisories require Kerberos KDC/kadmind or Kerberos authentication paths. Neither server binary is installed, and the current password-authenticated PostgreSQL deployment supplies no Kerberos configuration or credentials. Re-review before enabling GSS/Kerberos.",
     "owner": "MigrationGuard maintainers",
     "reviewed_by": "Codex task 077 reachability review",
+    "expires": "2027-01-15"
+  },
+  {
+    "target": "backend",
+    "id": "CVE-2026-91094",
+    "package": "dpkg",
+    "version": "1.21.23",
+    "reason": "The affected quilt source-package extraction path requires dpkg-source, which is absent in the fresh runtime. The unprivileged application processes SQL and JSON, and does not accept or unpack Debian source packages. Fresh no-cache build confirmed the affected version; Debian bookworm has no fixed package listed. See https://security-tracker.debian.org/tracker/CVE-2026-91094.",
+    "owner": "MigrationGuard maintainers",
+    "reviewed_by": "Codex task 089 reachability review",
     "expires": "2027-01-15"
   },
   {
