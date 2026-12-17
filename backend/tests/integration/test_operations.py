@@ -6,6 +6,10 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
 from app.db.models import (
     AnalysisEvidenceSnapshot,
     AnalysisJob,
@@ -18,9 +22,6 @@ from app.db.session import Database
 from app.jobs.operational_status import collect
 from app.jobs.retention import retain
 from app.jobs.worker import process_job
-from sqlalchemy import select, text
-from sqlalchemy.exc import DBAPIError
-from sqlalchemy.orm import Session
 from tests.conftest import disposable_platform_database
 from tests.integration.browser import browser_headers, use_session
 from tests.integration.test_analysis_submission import _baseline

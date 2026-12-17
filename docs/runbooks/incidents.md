@@ -12,7 +12,7 @@ sudo journalctl -u migrationguard-operations.service --since '15 minutes ago'
 sudo cat /var/lib/migrationguard/operations/status.json
 ```
 
-On a cleared host with the reviewed release, prepare the operations units with `sudo python3 /opt/migrationguard/infra/deploy/install-operations.py`. Use `--enable` during the approved maintenance window. Validate the first monitoring and retention service outcomes. The runner cleanup timer runs every 30 seconds using the established [runner runbook](runner.md). Consult [task 080 verification](task-080-verification.md) for the host monitor and [performance](performance.md) for hardware and workload measurements.
+On a cleared host with the reviewed release, prepare the operations units with `sudo /opt/migrationguard/.venv/bin/python /opt/migrationguard/infra/deploy/install-operations.py`. Use `--enable` during the approved maintenance window. Validate the first monitoring and retention service outcomes. The runner cleanup timer runs every 30 seconds using the established [runner runbook](runner.md). Consult [task 080 verification](task-080-verification.md) for the host monitor and [performance](performance.md) for hardware and workload measurements.
 
 ## API
 
@@ -64,8 +64,8 @@ On a cleared host with the reviewed release, prepare the operations units with `
 SQL and evidence are expired through privileged retention markers. Active jobs and pending publications protect the project. Report summaries, hashes and job history persist, while expired detail endpoints return HTTP 410 and exact rerun returns HTTP 409. Normal tenant access checks still apply. Export an authorized report or migration through its existing scoped API before expiry and store it according to the organization's retention requirements. Requests for exceptional deletion or export go to the platform and organization owners, recording scope and approval. Backup copies follow their own documented encrypted retention schedule. See [backup](backup.md).
 
 ```sh
-sudo /opt/migrationguard/infra/deploy/compose-host.sh staging run --rm -T --no-deps migrate python -m app.jobs.retention --batch 100
-sudo /opt/migrationguard/infra/deploy/compose-host.sh staging run --rm -T --no-deps migrate python -m app.jobs.retention --apply --batch 100
+sudo bash /opt/migrationguard/infra/deploy/compose-host.sh staging run --rm -T --no-deps migrate python -m app.jobs.retention --batch 100
+sudo bash /opt/migrationguard/infra/deploy/compose-host.sh staging run --rm -T --no-deps migrate python -m app.jobs.retention --apply --batch 100
 ```
 
 Use the corresponding environment on production. The preview is read-only, and the apply operation uses bounded transactions and skips locked projects. Confirm the timer returns to successful status.

@@ -90,3 +90,7 @@ Before allowing removal of the original `email` column, the reviewer must confir
 - An organization owner records the removal exception through the actual change-control process. The HIGH destructive finding remains BLOCK for automated merge even after all coverage review conditions are met.
 
 The task 087 regression suite completed **397 passed, 2 administrator-only skipped**. The [sanitized evidence record](demo-evidence/task-087.json) includes all current head/check/report identities, coverage restoration, actual browser verification and the measured staged-rename invariants. Every isolated guest and test service was cleaned up. Staging readiness remained healthy.
+
+## Task 088 fresh-clone captures
+
+The [clean-clone verification](runbooks/task-088-verification.md) reproduced the authenticated local dashboard with a metadata-only collected baseline and real service query telemetry. The local [dependency explorer](demo-evidence/task-088-clean-dependencies.png) shows all three versions covered and only User/Order email readers. The [local analysis report](demo-evidence/task-088-clean-report.png) shows HIGH/BLOCK/OBSERVED with SKIPPED rehearsal under the default local configuration. The separate staging reports above show actual runner outcomes. The local verification stack was removed after capture.

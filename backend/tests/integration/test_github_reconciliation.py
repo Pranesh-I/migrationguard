@@ -9,6 +9,9 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+
 from app.core.errors import ApiError
 from app.db.models import (
     AnalysisEvidenceSnapshot,
@@ -29,8 +32,6 @@ from app.integrations.github.client import GitHubClient, InstallationToken
 from app.integrations.github.pr_inputs import PRSQLFile, PRSQLInputs
 from app.integrations.github.repository import CHECK_NAME, Check, Pull, Repository
 from app.jobs.worker import process_job
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
 from tests.integration.browser import use_session
 from tests.integration.test_snapshots import manifest, post, scope
 

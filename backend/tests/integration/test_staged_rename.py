@@ -11,13 +11,14 @@ from uuid import UUID
 
 import psycopg
 import pytest
+from psycopg import errors
+
 from app.analysis.parser import project_migration
 from app.analysis.rules import Severity, evaluate_rules
 from app.analysis.schema import canonicalize_manifest
 from app.analysis.verdict import RehearsalStatus, evaluate_verdict
 from app.api.schemas.dependencies import CoverageSummary, ObservedDependency
 from app.db.models import MigrationFile
-from psycopg import errors
 from tests.integration.test_schema_collector import ROOT, isolated_target, run_collector
 
 pytestmark = pytest.mark.integration
