@@ -33,6 +33,8 @@ def private_write(path, content):
     try:
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
         os.chmod(name, 0o600)
         os.replace(name, path)
     finally:
@@ -115,6 +117,95 @@ finally:engine.dispose()
 """
 
 
+def application_origin(environment):
+    return f"https://{environment}.migrationguard.test"
+
+
+def ensure_images(manifest, *, env=None, pull=False):
+    for reference in manifest["images"].values():
+        if pull:
+            execute(["docker", "pull", reference], env=env)
+        image = json.loads(execute(["docker", "image", "inspect", reference], env=env))[0]
+        labels = image["Config"].get("Labels") or {}
+        if (
+            image["Architecture"] != "amd64"
+            or image["Os"] != "linux"
+            or labels.get("org.opencontainers.image.revision") != manifest["commit"]
+            or labels.get("org.opencontainers.image.version") != manifest["tag"]
+            or labels.get("org.opencontainers.image.source")
+            != "https://github.com/Pranesh-I/migrationguard"
+        ):
+            raise ValueError("Pinned image source differs")
+
+
+def running_images(commands, *, env=None, require_running=True):
+    result = {}
+    for service in ("api", "worker", "dispatcher", "web"):
+        container = execute(commands + ["ps", "--all", "-q", service], env=env).decode().strip()
+        if not container:
+            raise ValueError("Expected an existing platform service")
+        info = json.loads(execute(["docker", "inspect", container], env=env))[0]
+        if require_running and not info["State"]["Running"]:
+            raise ValueError("Platform service is not running")
+        result[service] = info["Config"]["Image"]
+    return result
+
+
+def replace_services(commands, manifest, *, env=None):
+    execute(
+        commands
+        + [
+            "up",
+            "-d",
+            "--no-build",
+            "--no-deps",
+            "--wait",
+            "--wait-timeout",
+            "120",
+            "api",
+            "worker",
+            "dispatcher",
+            "web",
+        ],
+        env=env,
+    )
+    actual = running_images(commands, env=env)
+    for service, reference in actual.items():
+        role = "web" if service == "web" else "backend"
+        if reference != manifest["images"][role]:
+            raise ValueError("Running service is not pinned to the requested image")
+
+
+def smoke_services(commands, origin, *, env=None):
+    with urlopen(origin + "/readyz", timeout=10) as response:
+        ready = json.loads(response.read(4096))
+    if ready.get("checks") != {"postgresql": True, "redis": True}:
+        raise ValueError("Dependency smoke failed")
+    with urlopen(origin + "/", timeout=10) as response:
+        if response.status != 200 or b"MigrationGuard" not in response.read(262144):
+            raise ValueError("Frontend smoke failed")
+    for attempt in range(6):
+        try:
+            execute(
+                commands
+                + [
+                    "exec",
+                    "-T",
+                    "worker",
+                    "python",
+                    "-c",
+                    "from app.jobs.celery_app import celery_app; "
+                    "assert celery_app.control.ping(timeout=5)",
+                ],
+                env=env,
+            )
+            break
+        except RuntimeError:
+            if attempt == 5:
+                raise
+            sleep(2)
+
+
 def apply_verified(manifest, sha, environment, run_id, *, token=None, state=STATE):
     if not re.fullmatch(r"[a-f0-9]{64}", sha):
         raise ValueError("Invalid release state identity")
@@ -144,19 +235,7 @@ def apply_verified(manifest, sha, environment, run_id, *, token=None, state=STAT
                 data=token.encode(),
             )
         try:
-            for reference in manifest["images"].values():
-                execute(["docker", "pull", reference], env=env)
-                image = json.loads(execute(["docker", "image", "inspect", reference], env=env))[0]
-                labels = image["Config"].get("Labels") or {}
-                if (
-                    image["Architecture"] != "amd64"
-                    or image["Os"] != "linux"
-                    or labels.get("org.opencontainers.image.revision") != manifest["commit"]
-                    or labels.get("org.opencontainers.image.version") != manifest["tag"]
-                    or labels.get("org.opencontainers.image.source")
-                    != "https://github.com/Pranesh-I/migrationguard"
-                ):
-                    raise ValueError("Pulled image source differs")
+            ensure_images(manifest, env=env, pull=True)
             execute(commands + ["config", "--quiet"], env=env)
             # Nothing replaces API/worker/web containers before the locked upgrade succeeds.
             result = execute(
@@ -177,63 +256,8 @@ def apply_verified(manifest, sha, environment, run_id, *, token=None, state=STAT
             migration = json.loads(result.decode().splitlines()[-1])
             if migration != {"revision": manifest["migration_head"], "advisory_lock": True}:
                 raise ValueError("Migration did not reach its locked revision")
-            execute(
-                commands
-                + [
-                    "up",
-                    "-d",
-                    "--no-build",
-                    "--no-deps",
-                    "--wait",
-                    "--wait-timeout",
-                    "120",
-                    "api",
-                    "worker",
-                    "dispatcher",
-                    "web",
-                ],
-                env=env,
-            )
-            for service, role in (
-                ("api", "backend"),
-                ("worker", "backend"),
-                ("dispatcher", "backend"),
-                ("web", "web"),
-            ):
-                container = execute(commands + ["ps", "-q", service], env=env).decode().strip()
-                info = json.loads(execute(["docker", "inspect", container], env=env))[0]
-                if (
-                    not info["State"]["Running"]
-                    or info["Config"]["Image"] != manifest["images"][role]
-                ):
-                    raise ValueError("Running service is not pinned to the candidate image")
-            origin = f"https://{environment}.migrationguard.test"
-            with urlopen(origin + "/readyz", timeout=10) as response:
-                ready = json.loads(response.read(4096))
-            if ready.get("checks") != {"postgresql": True, "redis": True}:
-                raise ValueError("Dependency smoke failed")
-            with urlopen(origin + "/", timeout=10) as response:
-                if response.status != 200 or b"MigrationGuard" not in response.read(262144):
-                    raise ValueError("Frontend smoke failed")
-            for attempt in range(6):
-                try:
-                    execute(
-                        commands
-                        + [
-                            "exec",
-                            "-T",
-                            "worker",
-                            "python",
-                            "-c",
-                            "from app.jobs.celery_app import celery_app; "
-                            "assert celery_app.control.ping(timeout=5)",
-                        ]
-                    )
-                    break
-                except RuntimeError:
-                    if attempt == 5:
-                        raise
-                    sleep(2)
+            replace_services(commands, manifest, env=env)
+            smoke_services(commands, application_origin(environment), env=env)
         finally:
             if token:
                 execute(["docker", "logout", "ghcr.io"], env=env)

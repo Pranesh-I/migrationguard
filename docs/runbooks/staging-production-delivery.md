@@ -66,6 +66,9 @@ A migration failure leaves existing services running. A later smoke failure
 retains the previous release pointer but can leave candidate containers running;
 inspect and recover as the operator. Automatic application/database rollback is
 not part of task 082. Never automatically downgrade a migrated database.
+Task 084 adds the [operator rollback procedure](deploy.md), with a signed previous
+release, explicit schema compatibility review, unchanged database revision and
+preserved signed rollback events. It is not automatically invoked by delivery.
 `compose-host.sh` includes the current digest overlay for subsequent operations.
 
 ## Disposable local delivery executor
