@@ -204,6 +204,8 @@ The [immutable release workflow](docs/runbooks/immutable-release.md) builds the
 backend and web images once and attaches their digest manifest to versioned releases.
 The [delivery workflow](docs/runbooks/staging-production-delivery.md) deploys that
 manifest to staging and promotes the same signed result to reviewed production.
+The [backup runbook](docs/runbooks/backup.md) covers encrypted database backups,
+off-host verification, clean restoration and Redis job recovery.
 
 | Directory | Purpose |
 | --- | --- |

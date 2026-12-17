@@ -128,7 +128,8 @@ GitHub key or runner credential only after the new identity works. Coordinate
 Redis server and all three broker clients in one maintenance operation. Editing
 PostgreSQL container variables does not rotate existing database role passwords;
 use a separately reviewed database rotation procedure. Recheck App key numeric
-ownership when changing the runtime image user. Backups and broader alerting
-remain later handoff work.
+ownership when changing the runtime image user. Use the [encrypted backup and
+clean restore runbook](backup.md) for task 083. Platform timer activation remains
+pending environment clearance; broader external alerting remains later handoff work.
 
 See [task 080 verification](task-080-verification.md) for measured results.

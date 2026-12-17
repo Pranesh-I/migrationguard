@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "environment": "staging",
+  "container": "mg-staging-restore-db",
+  "database": "migrationguard",
+  "user": "migrationguard_admin",
+  "role": "migrationguard_migrator",
+  "runtime_dir": "/run/migrationguard-restore",
+  "timeout": 900
+}
