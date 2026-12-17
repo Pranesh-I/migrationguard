@@ -9,13 +9,12 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
-
 from app.core.errors import ApiError
 from app.db.models import (
+    AnalysisEvidenceSnapshot,
     AnalysisJob,
     AnalysisReport,
+    ApprovedFixtureRecipe,
     Environment,
     GitHubBinding,
     GitHubCheckOutbox,
@@ -30,6 +29,8 @@ from app.integrations.github.client import GitHubClient, InstallationToken
 from app.integrations.github.pr_inputs import PRSQLFile, PRSQLInputs
 from app.integrations.github.repository import CHECK_NAME, Check, Pull, Repository
 from app.jobs.worker import process_job
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
 from tests.integration.browser import use_session
 from tests.integration.test_snapshots import manifest, post, scope
 
@@ -451,3 +452,47 @@ def test_check_outbox_recovers_5xx_and_fences_stale_base(scheduling, client, mon
     assert client.get(route).status_code == 200
     client.cookies.clear()
     assert client.get(route).status_code == 401
+
+
+def test_github_freezes_only_environment_approved_fixture(scheduling, platform_database, tenants):
+    database, settings, github, remote, env_id = scheduling
+    owner_db = Database(platform_database.migration, 10)
+    foreign_id = UUID(tenants[1].inventory.environment_id)
+    try:
+        with owner_db.session() as db:
+            foreign = db.get(Environment, foreign_id)
+            db.add(ApprovedFixtureRecipe(
+                org_id=foreign.org_id, project_id=foreign.project_id,
+                environment_id=foreign.id, recipe_key="shopsphere-v1",
+            ))
+        send(database, remote)
+        drain(database, settings, github)
+        first = runs(database, env_id)[0]
+        with database.session() as db:
+            job = db.get(AnalysisJob, first.job_id)
+            assert db.get(AnalysisEvidenceSnapshot, job.evidence_snapshot_id).fixture_sha256 is None
+        with owner_db.session() as db:
+            env = db.get(Environment, env_id)
+            recipe = ApprovedFixtureRecipe(
+                org_id=env.org_id, project_id=env.project_id,
+                environment_id=env.id, recipe_key="shopsphere-v1",
+            )
+            db.add(recipe)
+            db.flush()
+            recipe_id = recipe.id
+        send(database, remote)
+        drain(database, settings, github)
+        previous, current = runs(database, env_id)
+        assert previous.superseded_at is not None and current.input_key != previous.input_key
+        with database.session() as db:
+            job = db.get(AnalysisJob, current.job_id)
+            frozen = db.get(AnalysisEvidenceSnapshot, job.evidence_snapshot_id)
+            assert frozen.evidence["fixture_revision"] == {
+                "recipe_id": str(recipe_id), "recipe_key": "shopsphere-v1",
+            }
+            assert db.get(Migration, frozen.migration_id).recipe_id == recipe_id
+        send(database, remote)
+        drain(database, settings, github)
+        assert len(runs(database, env_id)) == 2
+    finally:
+        owner_db.close()

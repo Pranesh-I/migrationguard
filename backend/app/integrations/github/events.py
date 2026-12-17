@@ -7,9 +7,11 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.analysis.executable import RECIPES
 from app.analysis.rules import RULE_CATALOG_VERSION
 from app.core.settings import Settings
 from app.db.models import (
+    ApprovedFixtureRecipe,
     Environment,
     GitHubBinding,
     GitHubCheckOutbox,
@@ -30,12 +32,25 @@ class RetryDelivery(Exception):
     """The PR could not be processed against a stable revision."""
 
 
-def input_key(binding: GitHubBinding, revision: PRRevision) -> str:
+def approved_recipe(db: Session, binding: GitHubBinding) -> UUID | None:
+    """Only owner-approved, supported recipes in the binding's exact tenant scope qualify."""
+    recipes = list(db.scalars(select(ApprovedFixtureRecipe.id).where(
+        ApprovedFixtureRecipe.org_id == binding.org_id,
+        ApprovedFixtureRecipe.project_id == binding.project_id,
+        ApprovedFixtureRecipe.environment_id == binding.environment_id,
+        ApprovedFixtureRecipe.recipe_key.in_(RECIPES),
+    ).limit(2)))
+    return recipes[0] if len(recipes) == 1 else None
+
+
+def input_key(binding: GitHubBinding, revision: PRRevision, recipe_id: UUID | None = None) -> str:
     document = revision.model_dump(mode="json") | {
         "environment": str(binding.environment_id), "baseline": str(binding.baseline_snapshot_id),
         "directory": binding.sql_directory, "rules": RULE_CATALOG_VERSION,
         "engine": submit.ENGINE_VERSION, "github_policy": 1,
     }
+    if recipe_id is not None:
+        document["fixture_recipe_id"] = str(recipe_id)
     return sha256(json.dumps(document, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -93,7 +108,8 @@ def schedule_current(
         return None
     binding, environment = scope
     revision = pull.revision(installation, repo)
-    key = input_key(binding, revision)
+    recipe_id = approved_recipe(db, binding)
+    key = input_key(binding, revision, recipe_id)
     if current is not None and current.input_key == key and request_id is None:
         current.reconciled_at = now
         return current
@@ -113,7 +129,8 @@ def schedule_current(
     db.refresh(binding, with_for_update=True)
     db.refresh(environment, with_for_update=True)
     if (
-        binding.approved_by != approved_by or input_key(binding, revision) != key
+        binding.approved_by != approved_by
+        or input_key(binding, revision, approved_recipe(db, binding)) != key
         or binding.baseline_snapshot_id != environment.baseline_snapshot_id
         or (binding.installation_id, binding.repository_id, binding.base_branch)
         != (installation, repo, revision.base_branch) or environment.archived_at is not None
@@ -127,7 +144,8 @@ def schedule_current(
     job = None
     if resolved.status == "ready":
         migration = migrations.store_bundle(
-            db, environment, approved_by, source="github", recipe_id=None, max_sql_bytes=maximum,
+            db, environment, approved_by, source="github", recipe_id=recipe_id,
+            max_sql_bytes=maximum,
             files=[(file.path, file.sql) for file in resolved.files],
         )
         job = submit.submit(
