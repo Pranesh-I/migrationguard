@@ -1,0 +1,389 @@
+{
+  "verified_at": "2026-12-17",
+  "release_pr": 11,
+  "release_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+  "release_pr_ci": 50093752597,
+  "release_main_ci": 50094472320,
+  "release_workflow_run": 50095360251,
+  "release_workflow_attempt": 2,
+  "release_manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+  "manifest": {
+    "schema_version": 1,
+    "repository": "Pranesh-I/migrationguard",
+    "tag": "v0.1.0",
+    "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+    "ci": {
+      "run_id": 50094472320,
+      "attempt": 1,
+      "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50094472320",
+      "checks": [
+        "backend",
+        "frontend",
+        "images",
+        "integration",
+        "security"
+      ]
+    },
+    "build_run_id": 50095360251,
+    "build_attempt": 2,
+    "platform": "linux/amd64",
+    "migration_head": "0017_retention_markers",
+    "created_at": "2026-12-17T16:08:27.447249+00:00",
+    "images": {
+      "backend": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+      "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+    }
+  },
+  "workflow_transport_fix": {
+    "pr": 12,
+    "commit": "de6348d9f77f63091ed967d758120d2c14af7542",
+    "pr_ci": 50100387638,
+    "main_ci": 50102251444,
+    "focused_tests_passed": 25,
+    "changes_only": "GitHub Actions ZIP Accept header and regression test"
+  },
+  "security": {
+    "scan_run": 50094472320,
+    "blocking_vulnerabilities": 0,
+    "secret_findings": 0,
+    "severity_counts": {
+      "LOW": 120,
+      "CRITICAL": 2,
+      "MEDIUM": 169,
+      "HIGH": 75,
+      "UNKNOWN": 25
+    },
+    "exact_high_critical_review_expiry": "2027-01-15",
+    "historical_exposure_disposition": "Pranesh-I explicitly accepted documented historical risk for this release after preservation and remediation",
+    "staging_tunnel_uid_gid": [
+      18061,
+      18061
+    ],
+    "staging_protect_proc": "invisible",
+    "staging_canary_host_and_service_namespace_denied": true,
+    "journals_verified_after_rotation": {
+      "staging": 12,
+      "production": 9
+    },
+    "historical_journal_evidence_preserved": true,
+    "preserved_platform_disk_sha256": [
+      {
+        "environment": "staging",
+        "sha256": "7A5C9A23968DEC287A1C5042F3286260CC15AAA8147FA5DEE316C8DCAF7B797B",
+        "copy_verified": true,
+        "bytes": 9328721920
+      },
+      {
+        "environment": "production",
+        "sha256": "74DAAD1B970658131CB6BDA27FDC75DF4EE2D724A0AC2C6D804ABD5E188EE0A9",
+        "copy_verified": true,
+        "bytes": 5142413312
+      }
+    ],
+    "staging_signed_local_public_ping_status": 204,
+    "public_application_route_status": 404,
+    "post_deployment_boundaries": [
+      {
+        "environment": "staging",
+        "arbitrary_sudo_denied": true,
+        "secret_read_denied": true,
+        "source_write_denied": true,
+        "docker_denied": true,
+        "invalid_gateway_denied": true,
+        "secret_owner_mode_checked": true,
+        "unprivileged_api_container": true
+      },
+      {
+        "environment": "production",
+        "arbitrary_sudo_denied": true,
+        "secret_read_denied": true,
+        "source_write_denied": true,
+        "docker_denied": true,
+        "invalid_gateway_denied": true,
+        "secret_owner_mode_checked": true,
+        "unprivileged_api_container": true
+      }
+    ]
+  },
+  "staging_receipt": {
+    "payload": {
+      "schema_version": 1,
+      "environment": "staging",
+      "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+      "tag": "v0.1.0",
+      "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "images": {
+        "backend": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+      },
+      "migration_revision": "0017_retention_markers",
+      "smoke": "passed",
+      "workflow_run_id": 50096840838,
+      "deployed_at": "2026-12-17T16:15:16.617318+00:00"
+    },
+    "signature": "y91OB0xzzcHzUS3J06BPXR1td9bAxongsWtXclvLrtzqpGtYfUqxVt/zZzIWPJfmOxKXZb0eJlWTTmx6PvZEDw=="
+  },
+  "staging_artifact": {
+    "id": 17136328233,
+    "sha256": "4aeb898e8de547a766839807f6edce240931938459e10b8d26fb79210ed1ffc5",
+    "verified_with_production_pinned_key": true
+  },
+  "production_review": {
+    "reviewer": "Pranesh-I",
+    "environment": "production",
+    "state": "approved",
+    "deployment_id": 8638715021,
+    "run_id": 50103130566
+  },
+  "production_receipt": {
+    "payload": {
+      "schema_version": 1,
+      "environment": "production",
+      "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+      "tag": "v0.1.0",
+      "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "images": {
+        "backend": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+      },
+      "migration_revision": "0017_retention_markers",
+      "smoke": "passed",
+      "workflow_run_id": 50103130566,
+      "deployed_at": "2026-12-17T16:49:59.114641+00:00"
+    },
+    "signature": "c8fQDtGgZGpdV51zpYaGBQ+QTexrx/e7poblesQjeY6486777eTebIK0U17m0A9buOK5uPHhvz6RJxQvSsPlAA=="
+  },
+  "production_artifact": {
+    "id": 17141511104,
+    "sha256": "2b435f240bbf74a257cdecc9e01ca445023025b4f45770dd3b2cfffcea08bfac"
+  },
+  "independent_host_smoke": [
+    {
+      "environment": "staging",
+      "origin": "https://staging.migrationguard.test",
+      "tag": "v0.1.0",
+      "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+      "revision": "0017_retention_markers",
+      "images": {
+        "api": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "worker": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "dispatcher": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+      },
+      "https_ready": {
+        "postgresql": true,
+        "redis": true
+      },
+      "https_frontend": true,
+      "anonymous_denied": true,
+      "authenticated_project_read": true,
+      "authenticated_worker_ping": true,
+      "host_receipt_signature_verified": true,
+      "current_release_pointer_matches": true
+    },
+    {
+      "environment": "production",
+      "origin": "https://production.migrationguard.test",
+      "tag": "v0.1.0",
+      "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+      "revision": "0017_retention_markers",
+      "images": {
+        "api": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "worker": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "dispatcher": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+      },
+      "https_ready": {
+        "postgresql": true,
+        "redis": true
+      },
+      "https_frontend": true,
+      "anonymous_denied": true,
+      "authenticated_project_read": true,
+      "authenticated_worker_ping": true,
+      "host_receipt_signature_verified": true,
+      "current_release_pointer_matches": true
+    }
+  ],
+  "fresh_staging_demo": [
+    {
+      "pull_number": 4,
+      "head_sha": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+      "check_run_id": 154472400425,
+      "job_id": "bdd8f109-9871-4ab8-842c-ce5ffd1bc469",
+      "state": "COMPLETED",
+      "report_id": "f80a23fa-8ee1-42a0-929b-a992f1edb60a",
+      "verdict": "BLOCK",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "max_severity": "HIGH",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/f80a23fa-8ee1-42a0-929b-a992f1edb60a",
+        "head_sha": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+        "id": 154472400425,
+        "status": "completed"
+      },
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/4"
+    },
+    {
+      "pull_number": 5,
+      "head_sha": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+      "check_run_id": 154472697140,
+      "job_id": "d4a0e00c-56fc-48ea-9bb0-16c1109758ef",
+      "state": "COMPLETED",
+      "report_id": "317e67db-7b15-4001-a18d-857e72de8ab1",
+      "verdict": "PASS",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "max_severity": "LOW",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "success",
+        "details_url": "https://staging.migrationguard.test/reports/317e67db-7b15-4001-a18d-857e72de8ab1",
+        "head_sha": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+        "id": 154472697140,
+        "status": "completed"
+      },
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/5"
+    },
+    {
+      "pull_number": 6,
+      "head_sha": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+      "check_run_id": 154472851841,
+      "job_id": "7ac01729-4102-4df9-973f-9c812f2edc1f",
+      "state": "COMPLETED",
+      "report_id": "f0cebbd3-dfa4-4dfe-a903-ffe3209266d7",
+      "verdict": "BLOCK",
+      "coverage": "OBSERVED",
+      "rehearsal": "PASSED",
+      "max_severity": "HIGH",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/f0cebbd3-dfa4-4dfe-a903-ffe3209266d7",
+        "head_sha": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+        "id": 154472851841,
+        "status": "completed"
+      },
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/6"
+    },
+    {
+      "pull_number": 7,
+      "head_sha": "52755c865e72542286c26361914be4101ef833c6",
+      "check_run_id": 154472535196,
+      "job_id": "13eaebad-3822-454a-9a3e-e9ee921495c4",
+      "state": "COMPLETED",
+      "report_id": "f48d0092-114a-4551-938b-0c3fca372926",
+      "verdict": "BLOCK",
+      "coverage": "OBSERVED",
+      "rehearsal": "FAILED",
+      "max_severity": "HIGH",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/f48d0092-114a-4551-938b-0c3fca372926",
+        "head_sha": "52755c865e72542286c26361914be4101ef833c6",
+        "id": 154472535196,
+        "status": "completed"
+      },
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/7"
+    },
+    {
+      "pull_number": 8,
+      "head_sha": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+      "check_run_id": 154477835454,
+      "job_id": "ef10aeda-5f32-4871-a1eb-addf414b2202",
+      "state": "COMPLETED",
+      "report_id": "5dad83c7-4164-4deb-a2ef-50d164a12263",
+      "verdict": "REVIEW",
+      "coverage": "UNKNOWN",
+      "rehearsal": "PASSED",
+      "max_severity": "LOW",
+      "github_check": {
+        "app_id": 6163185,
+        "conclusion": "action_required",
+        "details_url": "https://staging.migrationguard.test/reports/5dad83c7-4164-4deb-a2ef-50d164a12263",
+        "head_sha": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+        "id": 154477835454,
+        "status": "completed"
+      },
+      "pr_url": "https://github.com/Pranesh-I/migrationguard-demo/pull/8"
+    }
+  ],
+  "missing_coverage_temporary_version_retired": true,
+  "coverage_restored": "OBSERVED",
+  "backup_pre_migration": [
+    {
+      "environment": "staging",
+      "backup_id": "mg-staging-20261217T155842Z-f316a3fbb30741df9e0b28c23c682db7",
+      "revision": "0016_github_check_outbox",
+      "sha256": "a3e7ef21bc7e2d2f0d37493bf365369093d82cea562b6389fefdcd8adcc24760",
+      "bytes": 138375,
+      "completed_at": "2026-12-17T15:58:44.883265+00:00",
+      "offhost_status": "copied_and_verified"
+    },
+    {
+      "environment": "production",
+      "backup_id": "mg-production-20261217T155819Z-5e3f324c4ae54d739b8394399217bb3d",
+      "revision": "0016_github_check_outbox",
+      "sha256": "c7684146d9bde063cd979692fde37782103a6ed9d6ecf310a637f58a31348172",
+      "bytes": 119968,
+      "completed_at": "2026-12-17T15:58:21.862091+00:00",
+      "offhost_status": "copied_and_verified"
+    }
+  ],
+  "backup_post_migration": [
+    {
+      "environment": "staging",
+      "backup_id": "mg-staging-20261217T165256Z-16c31426ddfa4c8fae0ce034871d7c48",
+      "revision": "0017_retention_markers",
+      "sha256": "cde2be30b683e69b2eefd388f79741aeaf8a59eb40453ebf5f4066412c6ebae3",
+      "bytes": 151768,
+      "completed_at": "2026-12-17T16:52:58.593919+00:00",
+      "offhost_status": "copied_and_verified"
+    },
+    {
+      "environment": "production",
+      "backup_id": "mg-production-20261217T165254Z-3a785db63ffe485f93dee17c5ff4f2c7",
+      "revision": "0017_retention_markers",
+      "sha256": "d4c363289a03e0acd7507b683bfc7bc44adc37f94d1be51aebd2ae40acac0245",
+      "bytes": 123311,
+      "completed_at": "2026-12-17T16:52:56.272206+00:00",
+      "offhost_status": "copied_and_verified"
+    }
+  ],
+  "all_four_offhost_recovery_copies_authenticated_decryption": true,
+  "actual_operations": {
+    "staging": {
+      "monitor_timer": true,
+      "backup_timer": true,
+      "retention_timer": true,
+      "operations_timer": true,
+      "retention_preview_eligible": 0,
+      "retention_initial_result": "success",
+      "operations_initial_status": "healthy",
+      "alerts": []
+    },
+    "production": {
+      "monitor_timer": true,
+      "backup_timer": true,
+      "retention_timer": true,
+      "operations_timer": true,
+      "retention_preview_eligible": 0,
+      "retention_initial_result": "success",
+      "operations_initial_status": "healthy",
+      "alerts": []
+    }
+  },
+  "executor_cleanup": {
+    "runner_registration_removed": true,
+    "vm_stopped": true,
+    "clean_snapshot_restored_by_broker": true
+  },
+  "production_rehearsal_runner_restored_active": true,
+  "staging_reconciler": "temporary official digest container activated for fresh demo; remains active until operator stops or host restarts"
+}
