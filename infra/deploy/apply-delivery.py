@@ -85,10 +85,13 @@ def compose(environment, release_env):
         "compose.yaml",
         "infra/deploy/compose.host.yaml",
         "infra/deploy/compose.broker.yaml",
+        "compose.github.yaml",
         "infra/deploy/compose.ops.yaml",
         "infra/deploy/compose.delivery.yaml",
     ):
         args += ["-f", str(ROOT / path)]
+    if environment == "staging":
+        args += ["--profile", "github"]
     return args
 
 
@@ -138,9 +141,16 @@ def ensure_images(manifest, *, env=None, pull=False):
             raise ValueError("Pinned image source differs")
 
 
+def platform_services(commands):
+    services = ["api", "worker", "dispatcher", "web"]
+    if "--profile" in commands and commands[commands.index("--profile") + 1] == "github":
+        services.append("github-reconciler")
+    return services
+
+
 def running_images(commands, *, env=None, require_running=True):
     result = {}
-    for service in ("api", "worker", "dispatcher", "web"):
+    for service in platform_services(commands):
         container = execute(commands + ["ps", "--all", "-q", service], env=env).decode().strip()
         if not container:
             raise ValueError("Expected an existing platform service")
@@ -162,11 +172,7 @@ def replace_services(commands, manifest, *, env=None):
             "--wait",
             "--wait-timeout",
             "120",
-            "api",
-            "worker",
-            "dispatcher",
-            "web",
-        ],
+        ] + platform_services(commands),
         env=env,
     )
     actual = running_images(commands, env=env)

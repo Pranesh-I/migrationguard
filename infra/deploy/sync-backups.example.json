@@ -1,0 +1,21 @@
+{
+  "output": "/private/operator-backups",
+  "hosts": [
+    {
+      "environment": "staging",
+      "host": "staging-platform.example.test",
+      "user": "mg-admin",
+      "identity": "/private/staging-admin",
+      "known_hosts": "/private/known-hosts",
+      "trusted_key": "/private/staging-verified-signing.pub"
+    },
+    {
+      "environment": "production",
+      "host": "production-platform.example.test",
+      "user": "mg-admin",
+      "identity": "/private/production-admin",
+      "known_hosts": "/private/known-hosts",
+      "trusted_key": "/private/production-verified-signing.pub"
+    }
+  ]
+}

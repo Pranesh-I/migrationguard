@@ -11,6 +11,10 @@ services:
     image: "${BACKEND_IMAGE:?Set the verified backend digest}"
     build: !reset null
     pull_policy: never
+  github-reconciler:
+    image: "${BACKEND_IMAGE:?Set the verified backend digest}"
+    build: !reset null
+    pull_policy: never
   migrate:
     image: "${BACKEND_IMAGE:?Set the verified backend digest}"
     build: !reset null

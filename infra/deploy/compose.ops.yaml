@@ -7,6 +7,15 @@ services:
       GITHUB_PRIVATE_KEY_FILE: /run/secrets/github_app_key
       GITHUB_INSTALLATION_ORGANIZATIONS: "${GITHUB_INSTALLATION_ORGANIZATIONS:-{}}"
     secrets: [github_app_key]
+  github-reconciler:
+    restart: unless-stopped
+    environment:
+      APP_ORIGIN: "https://${PLATFORM_HOST:?Set its DNS name}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 secrets:
   github_app_key:

@@ -11,7 +11,11 @@ cd -- "$repo"
 delivery=()
 if [[ -f /etc/migrationguard/current-release.env ]]; then
     delivery=(--env-file /etc/migrationguard/current-release.env -f infra/deploy/compose.delivery.yaml)
+    if [[ "$environment" == staging ]]; then
+        delivery+=(--profile github)
+    fi
 fi
 exec docker compose --env-file "$secrets" -p "mg-$environment" \
     -f compose.yaml -f infra/deploy/compose.host.yaml \
-    -f infra/deploy/compose.broker.yaml -f infra/deploy/compose.ops.yaml "${delivery[@]}" "$@"
+    -f infra/deploy/compose.broker.yaml -f compose.github.yaml \
+    -f infra/deploy/compose.ops.yaml "${delivery[@]}" "$@"
