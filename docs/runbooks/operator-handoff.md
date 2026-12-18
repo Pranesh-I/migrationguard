@@ -92,3 +92,11 @@ At task 088 the clean clone verifies the candidate's local development workflow.
 ## Handoff evidence packet
 
 Retain the exact candidate/release SHA and CI URLs, verified dependency/image scan summary and reviewed exceptions, migration head and digest manifest, staging/production smoke and signed receipts, backup age and recovery drill, golden and control PR head/check/report links, and contract reviewer requirements from the staged migration. Include [the sanitized clean-clone verification record](task-088-verification.md) and the [demo captures](../demo.md). Keep actual environment secrets, raw log or journal copies, SQL from tenants, credentials, tokens and private keys outside Git and shared evidence. An operator or reviewer with the recorded repository/environment access can locate the original private records using the documented identifiers.
+
+## Task 089 release status
+
+The official v0.1.0 release was deployed to staging and promoted to production after the recorded owner approval. See [the production deployment verification](task-089-verification.md) for the exact manifest, both signed receipts, fresh staging controls, security disposition, operational timers and verified recovery copies. Task 090 closes the release acceptance record. The operator still needs physically independent/offline recovery storage and a durable staging reconciler startup procedure.
+
+## Final release acceptance
+
+Task 090 closes the v0.1.0 build checklist for the verified private deployment. Read the [release acceptance checklist](release-acceptance.md) for the final evidence, current backup and operations status, and explicit owner follow-ups.

@@ -1,0 +1,1215 @@
+{
+  "accepted_at_utc": "2026-12-18T03:17:50.224833+00:00",
+  "release_tag": "v0.1.0",
+  "predecessors_verified": 89,
+  "predecessor_proof": [
+    {
+      "id": 1,
+      "title": "Install and verify tools",
+      "proof": "Git 2.50.1.windows.1, gh 2.105.0, Python 3.12.10, Node 24.22.3 (project shell), npm 11.19.1, Compose 5.3.1, Docker 29.6.2 (linux).",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 2,
+      "title": "Create the project folder",
+      "proof": "Initialized migrationguard/ on main. git status confirmed no commits or project files.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 3,
+      "title": "Create the skeleton and conventions",
+      "proof": "Added the project tree and conventions. git check-ignore .env passed. .env.example contains blank placeholders.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 4,
+      "title": "Create the GitHub repository",
+      "proof": "Private Pranesh-I/migrationguard. origin and skeleton commit 11e1579 on main verified.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 5,
+      "title": "Bootstrap the Python backend",
+      "proof": "Hashed Python locks installed in clean Linux venvs. pip check, Ruff and 3 unit tests passed.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 6,
+      "title": "Bootstrap React and TypeScript",
+      "proof": "Node 24 clean-cache npm ci, lint, 2 Vitest tests and the Vite production build passed.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 7,
+      "title": "Add application settings and health",
+      "proof": "Health stayed 200 during Redis outage. Readiness changed 200 to 503 and back to 200.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 8,
+      "title": "Containerize the app and stores",
+      "proof": "Compose built both images and started four healthy services. Only loopback web was published.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 9,
+      "title": "Define developer commands",
+      "proof": "Fresh Git clone booted, migrated, checked health, started the separate demo DB and shut down.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 10,
+      "title": "Create CI workflow",
+      "proof": "Four pinned jobs passed on PR and main. Stale run 47285688007 cancelled.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 11,
+      "title": "Wire initial CI checks",
+      "proof": "PR #1 failed on the probe in 47285921893. After revert, all four passed in 47286066790.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 12,
+      "title": "Apply main branch rules",
+      "proof": "Private ruleset unavailable (HTTP 403). Squash-only enabled. Manual checklist passed for PR #1.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 13,
+      "title": "Create the DB foundation",
+      "proof": "Alembic reached 0001_foundation on an empty DB. Tests used disposable DB and distinct roles.",
+      "status": "Verified",
+      "phase_commit": "32fdc5eebc31a78d76a6e44c0fbb181c1691af6c",
+      "phase_pr": 1
+    },
+    {
+      "id": 14,
+      "title": "Model identity and organizations",
+      "proof": "Applied 0002_identity on PostgreSQL 16. Fresh migration, duplicate rejection and role checks passed.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 15,
+      "title": "Implement registration and login",
+      "proof": "5 PostgreSQL auth tests passed. Duplicate rollback, hashed sessions, rotation and expiry verified.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 16,
+      "title": "Implement logout and browser protections",
+      "proof": "19 tests passed 3x. Logout revoked session; replay 401. Missing CSRF and foreign Origin 403. Redis limit 429.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 17,
+      "title": "Implement scoped membership and roles",
+      "proof": "45 tests passed 3x. Invite hashed, works once; expired 404. Last admin 409. Role policy, 404 outsiders, audited.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 18,
+      "title": "Model project and service inventory",
+      "proof": "49 tests passed. Scoped FKs rejected cross-tenant and cross-project links. Active versions can overlap.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 19,
+      "title": "Implement project and inventory APIs",
+      "proof": "51 tests passed. ShopSphere and 3 services verified. Roles, tenant isolation, paging, and audited deployment history.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 20,
+      "title": "Centralize schemas and error contracts",
+      "proof": "18-path OpenAPI snapshot. Invalid IDs, fields and page limits return 422 with matching request IDs.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 21,
+      "title": "Test tenant isolation",
+      "proof": "17 scoped API operations tested in both directions. Foreign IDs return 404 and rejected requests leave the database unchanged.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 22,
+      "title": "Add audit and secret controls",
+      "proof": "Audit actor and request IDs verified. Secrets excluded from events and logs. Owner-only retention defaults to 180 days.",
+      "status": "Verified",
+      "phase_commit": "fa28a81960427b46b350263278cb402b17fd3779",
+      "phase_pr": 2
+    },
+    {
+      "id": 23,
+      "title": "Build the ShopSphere target fixture",
+      "proof": "Fresh PostgreSQL 16 boot seeded 3 users, 4 orders and 3 payments. Five SQL cases and platform isolation verified.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 24,
+      "title": "Implement schema collector CLI",
+      "proof": "Verified ShopSphere catalog JSON, ordered columns and schema scoping. Collector grants denied row reads and writes.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 25,
+      "title": "Canonicalize schema manifests",
+      "proof": "Same schema hashes match. Defaults, constraints and column order change SHA-256. PostgreSQL 16 and size limits verified.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 26,
+      "title": "Persist and select snapshots",
+      "proof": "ShopSphere imported and selected via CLI. Snapshots stay immutable, and cross-environment selection returns 404.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 27,
+      "title": "Implement schema diff",
+      "proof": "Verified ShopSphere column drop and type change. Rename lineage requires matching migration intent. Snapshot comparisons are scoped.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 28,
+      "title": "Store immutable migration bundles",
+      "proof": "Two-file SQL bundle round-tripped in order. Invalid paths, duplicates, UTF-8 and size violations rejected. Verified immutable storage.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 29,
+      "title": "Add snapshot and migration tests",
+      "proof": "PostgreSQL 16 workflow verified. Composite keys, schema collisions, stable hashes and original snapshot and bundle IDs covered.",
+      "status": "Verified",
+      "phase_commit": "d1856fc13d93a417966360cafbbb0e8da70bde3f",
+      "phase_pr": 3
+    },
+    {
+      "id": 30,
+      "title": "Implement runtime telemetry storage",
+      "proof": "PostgreSQL 16 verified scoped token issue, rotation and revocation, plus receipt uniqueness, UTC buckets and retention indexes.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 31,
+      "title": "Build the local SQLAlchemy adapter",
+      "proof": "23 adapter tests passed on PostgreSQL 16. Verified scoped query resolution, coverage gaps, private data exclusion and stable retries.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 32,
+      "title": "Add telemetry ingest and dedupe",
+      "proof": "PostgreSQL 16 verified concurrent dedupe, atomic rollups, scoped snapshot checks, rate limits and empty heartbeats.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 33,
+      "title": "Implement coverage and dependency queries",
+      "proof": "PostgreSQL 16 verified version-scoped counts, retired history, declaration provenance and UNKNOWN coverage at the cutoff.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 34,
+      "title": "Instrument the three demo services",
+      "proof": "Live ShopSphere verified User and Order email dependencies, Payment user ID, and three heartbeat updates. Tokens stayed outside Git.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 35,
+      "title": "Test telemetry and absence semantics",
+      "proof": "Verified healthy absence versus UNKNOWN, exact clock bounds, redacted retries, and successful DB reads and writes during telemetry failure.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 36,
+      "title": "Develop SQLGlot operation extraction",
+      "proof": "Verified ordered statements, source offsets and rename lineage. All five ShopSphere cases checked with PostgreSQL 16 metadata.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 37,
+      "title": "Implement rule catalog and reconciliation",
+      "proof": "Verified HIGH email drop/rename for User and Order, UNKNOWN coverage, shape review, and expand-and-contract remediation.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 38,
+      "title": "Implement verdict contract and unit tests",
+      "proof": "PASS / REVIEW / BLOCK rules and golden JSON verified. Backend 176 tests, adapter 25 tests.",
+      "status": "Verified",
+      "phase_commit": "80f06d457218c9a44848c4fc1d1b20290f5ddfcb",
+      "phase_pr": 4
+    },
+    {
+      "id": 39,
+      "title": "Create durable job, evidence and outbox tables",
+      "proof": "PostgreSQL 16: revision 0009 round-tripped. Five DB tests verify frozen inputs, scoped jobs, unique reports and queued events.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 40,
+      "title": "Implement analysis submission",
+      "proof": "POST 202 freezes evidence and queues one event. Verified same-key replay, changed input 409, concurrent retries and rollback.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 41,
+      "title": "Configure Celery and Redis",
+      "proof": "Private Compose worker built and ran. Real Redis test verified a JSON job UUID, and a prefork child read the job in PostgreSQL.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 42,
+      "title": "Build dispatcher and reconciliation",
+      "proof": "Redis outage preserves outbox work. Verified reissue after message loss, fenced publisher claims, capped backoff and worker lease recovery.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 43,
+      "title": "Claim jobs with leases and fences",
+      "proof": "PostgreSQL verified one active worker lease, fenced stale completions, phase checkpoints and capped retries. Celery worker smoke passed.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 44,
+      "title": "Orchestrate the static analysis pipeline",
+      "proof": "Manual uploads verified pinned evidence, BLOCK and rehearsal-required REVIEW. Interim results saved behind the worker fence.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 45,
+      "title": "Persist report and expose status API",
+      "proof": "Verified fenced report completion, job-to-report links, scoped history, ordered finding provenance, and audited reruns.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 46,
+      "title": "Exercise worker and broker failures",
+      "proof": "Two Celery workers verified crash recovery and one report. Redis outage and loss recovered. Delayed retries exhausted with a safe error code.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 47,
+      "title": "Document queue operating commands",
+      "proof": "Live Compose drill verified backlog, Redis stop and restart, one report per job, and authenticated rerun. Queue defaults documented.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 48,
+      "title": "Add an API-first vertical slice",
+      "proof": "Clean API-only ShopSphere run produced a BLOCK report with observed coverage. User and Order were affected, Payment was excluded.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 49,
+      "title": "Create versioned report fixtures",
+      "proof": "5 report-v1 fixtures from real pipeline match OpenAPI. Rule IDs/codes frozen. No SQL leaks. 232 tests passed.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 50,
+      "title": "Model the staged rename test data",
+      "proof": "4 staged steps run on PostgreSQL: v1/v2 reads agree to contract, invariants 0, drop HIGH w/o v1. 234 tests pass.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 51,
+      "title": "Review and merge the analysis milestone",
+      "proof": "Jobs PR #5 merged into main. Backend, integration, frontend, and image checks passed.",
+      "status": "Verified",
+      "phase_commit": "98ddfb1f83e16649e3c55062a7e6f6b4913ee4c9",
+      "phase_pr": 5
+    },
+    {
+      "id": 52,
+      "title": "Define runner execution profiles",
+      "proof": "29 profile tests passed. Unsupported SQL, baseline mismatches, and unapproved fixtures or images return REVIEW.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 53,
+      "title": "Build isolated runner image",
+      "proof": "PostgreSQL 16 guest booted via Unix socket. Docker verified non-root, no network or host mounts, and resource caps.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 54,
+      "title": "Implement runner broker lease API",
+      "proof": "PostgreSQL tests verified scoped runner leases, stale-result rejection, and identical replay with no report writes.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 55,
+      "title": "Implement the runner controller",
+      "proof": "Controller ran a synthetic migration in an isolated guest as a restricted role. A baseline mismatch stopped execution.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 56,
+      "title": "Apply migration and capture outcome",
+      "proof": "Live PostgreSQL verified success, SQL error, lock timeout, and baseline mismatch. Results include safe codes, hashes, and diffs.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 57,
+      "title": "Guarantee cleanup and crash recovery",
+      "proof": "Live Docker verified immediate timeout cleanup and expired guest removal after a killed controller. Added a scheduled sweep.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 58,
+      "title": "Integrate sandbox continuation",
+      "proof": "Golden drop recorded PASSED rehearsal and BLOCK verdict. Expired receipts were refused, and outage recovery stopped after four attempts.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 59,
+      "title": "Verify rehearsal limits and branch cases",
+      "proof": "Verified PASS, REVIEW, BLOCK, SQL and invariant failures, baseline drift, statement caps, and fresh seeds on repeat runs.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 60,
+      "title": "Audit the sandbox deployment profile",
+      "proof": "Verified on the dedicated Ubuntu VM and fresh Windows platform. Rootless guest isolation, quotas, restricted DB role, concurrency, and cleanup passed.",
+      "status": "Verified",
+      "phase_commit": "786933531018195f4ac49f659050fc070f7452be",
+      "phase_pr": 6
+    },
+    {
+      "id": 61,
+      "title": "Create a demo GitHub repository and App",
+      "proof": "Private App 6163185, install 191556895 on demo repo 1492276831 only; PR #1 open; relay route 405/503/404 verified.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 62,
+      "title": "Bind repository to environment",
+      "proof": "Verified admin binding and approved baseline. Live App accepted the demo repo and rejected an unauthorized repo. Tenant isolation tests passed.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 63,
+      "title": "Authenticate events and persist intake",
+      "proof": "Live GitHub delivery returned 202. HMAC, bounded intake, replay protection and atomic inbox/outbox persistence verified.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 64,
+      "title": "Resolve immutable PR SQL inputs",
+      "proof": "Live demo PR resolved by pinned head and blob. Tests verified pagination, revision races, forks, skipped paths and invalid inputs.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 65,
+      "title": "Schedule PR analysis and reconcile events",
+      "proof": "Rapid PR heads produced distinct scoped jobs. Verified missed delivery recovery, authorized rerequests, and no-change check recovery.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 66,
+      "title": "Publish and recover check runs",
+      "proof": "Verified recovery after GitHub 5xx, one check per generation, stale retry fencing, and authenticated report links.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 67,
+      "title": "Configure demo branch gate",
+      "proof": "Required App check active on public main. GitHub blocked high-risk PR #1 and cleared safe PR #2. Original demo stays private.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 68,
+      "title": "Run the GitHub failure matrix",
+      "proof": "17 matrix cases passed. Verified bad signatures, replay, concurrent heads, retries, baseline changes, reruns and PR closure.",
+      "status": "Verified",
+      "phase_commit": "fe7b84fff4c469b5d38717c4633d10c351a6f510",
+      "phase_pr": 7
+    },
+    {
+      "id": 69,
+      "title": "Build auth screens and API client",
+      "proof": "Browser verified registration, sign-in, refresh, denied credentials and sign-out. Tests covered invitations, CSRF and expiry.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 70,
+      "title": "Build project and environment screens",
+      "proof": "Browser verified admin baseline, version and token actions and viewer read-only access. API tests confirmed token scope.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 71,
+      "title": "Build dependency explorer",
+      "proof": "Verified email dependencies across two services, object/version/source filters, evidence links, and stale coverage text.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 72,
+      "title": "Build migration upload and jobs",
+      "proof": "Verified ordered SQL upload, pinned baseline, job-to-report flow, bounded polling, retries, and role-based reruns.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 73,
+      "title": "Build reports and authenticated deep links",
+      "proof": "Verified GitHub report links after sign-in, direct-drop and additive reports, evidence, remediation, and private-data exclusions.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 74,
+      "title": "Test the UI and accessibility",
+      "proof": "Verified desktop and mobile keyboard, labels, 401/403/422, and golden, low-risk and failure flows against the real API.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 75,
+      "title": "Complete unit and contract test coverage",
+      "proof": "Verified parser ordering, verdict precedence, DTO privacy and copy-safe errors. Unit, contract and integration marker suites passed.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 76,
+      "title": "Run operational and performance tests",
+      "proof": "Verified local fixture budgets for API p95, 32-job backlog, real Celery retries, Redis recovery, guest cleanup and GitHub lag. See performance.md.",
+      "status": "Verified",
+      "phase_commit": "544ed47814112cda1894448bad0e267908dca408",
+      "phase_pr": 8
+    },
+    {
+      "id": 77,
+      "title": "Add security and dependency checks",
+      "proof": "Verified auth/tenant/CSRF matrix and pinned CI dependency, image and secret scans. Fixes applied; exact OS reviews expire 2027-01-15. See security-checks.md.",
+      "status": "Verified",
+      "phase_commit": "77d1fb550236039f0d15e8dccf9d2bb45566d24d",
+      "phase_pr": 9
+    },
+    {
+      "id": 78,
+      "title": "Run the release-candidate CI suite",
+      "proof": "Verified prior-state upgrade, clean-clone demo, full local suites and five CI checks. RC protected on main via PR #9; follow-up #10 allows merge commits only.",
+      "status": "Verified",
+      "phase_commit": "77d1fb550236039f0d15e8dccf9d2bb45566d24d",
+      "phase_pr": 9
+    },
+    {
+      "id": 79,
+      "title": "Provision staging and runner hosts",
+      "proof": "VMware staging/prod: trusted TLS, private ports blocked, scoped runners. 49 Linux tests/runner and restart checks passed. docs/runbooks/task-079-verification.md",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 80,
+      "title": "Configure environment secrets and ops",
+      "proof": "15 Linux tests/host. Both envs: private secrets, Redis auth, signed webhooks, restricted SSH and monitors verified after restart. task-080-verification.md",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 81,
+      "title": "Build immutable release CI",
+      "proof": "37 tests. Two real images/digests verified locally; archive-only publish passed. GHCR awaits merge/tag. See task-081-verification.md.",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 82,
+      "title": "Create staging and production delivery",
+      "proof": "77 tests; both VM digest deploys/smokes; signed webhook 202; isolated runner verified. docs/runbooks/task-082-verification.md",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 83,
+      "title": "Back up and restore platform data",
+      "proof": "Both encrypted restores and Redis recovery passed. Timer/off-host verified. Host activation held for audit. docs/runbooks/task-083-verification.md",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 84,
+      "title": "Rehearse deployment rollback",
+      "proof": "docs/runbooks/task-084-verification.md: 108 passed, 2 skipped. Isolated rollback verified; audited hosts unchanged.",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 85,
+      "title": "Set alerts, retention and incident runbooks",
+      "proof": "docs/runbooks/task-085-verification.md. 385 passed, 2 skipped. Redis recovery, retention and runner cleanup drills passed.",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 86,
+      "title": "Run the golden PR demonstration",
+      "proof": "docs/demo.md. PR #4 failed check. HIGH/BLOCK, PASSED rehearsal, User + Order affected. 386 tests passed.",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 87,
+      "title": "Run control PRs and staged migration demo",
+      "proof": "docs/demo.md. PRs #5-8 verified. Backfill and switch verified on 1,205 rows. 397 tests passed.",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 88,
+      "title": "Write clean-clone and operator handoff",
+      "proof": "docs/runbooks/task-088-verification.md. Clean clone, collector/UI passed. 252 backend + 29 frontend tests.",
+      "status": "Verified",
+      "phase_commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "phase_pr": 11
+    },
+    {
+      "id": 89,
+      "title": "Deploy the approved production release",
+      "proof": "docs/runbooks/task-089-verification.md. v0.1.0; signed staging 50096840838 and production 50103130566. Same digests, 0017, HTTPS/auth and secret boundaries verified.",
+      "status": "Verified",
+      "phase_commit": "2458c7b5fbc9c6f70e9c9d4aca3793c1387a1eb8",
+      "phase_pr": null
+    }
+  ],
+  "github": {
+    "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+    "release_tag": "v0.1.0",
+    "receipt_archives_verified": true,
+    "runs": [
+      {
+        "id": 47285688007,
+        "conclusion": "cancelled",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/47285688007",
+        "head_sha": "03d1f8f6afa0459a22d0a3dc57c6d3f0f74d9aee"
+      },
+      {
+        "id": 47285921893,
+        "conclusion": "failure",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/47285921893",
+        "head_sha": "e9132633bc4070c5ed1fe3d610408cc55655796d"
+      },
+      {
+        "id": 47286066790,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/47286066790",
+        "head_sha": "7413369bce245d54e1db12523ee23856e3a7246a"
+      },
+      {
+        "id": 50093752597,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50093752597",
+        "head_sha": "7d71eb7bcce4ba25ecd5416816a30690a55471c0"
+      },
+      {
+        "id": 50094472320,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50094472320",
+        "head_sha": "35007888b37fb10ce3526671b54ab02cf7913a26"
+      },
+      {
+        "id": 50095360251,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50095360251",
+        "head_sha": "35007888b37fb10ce3526671b54ab02cf7913a26"
+      },
+      {
+        "id": 50096840838,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50096840838",
+        "head_sha": "35007888b37fb10ce3526671b54ab02cf7913a26"
+      },
+      {
+        "id": 50100387638,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50100387638",
+        "head_sha": "f1c34f436fbbee63371db3df48e49884a3c2d03d"
+      },
+      {
+        "id": 50102251444,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50102251444",
+        "head_sha": "de6348d9f77f63091ed967d758120d2c14af7542"
+      },
+      {
+        "id": 50103130566,
+        "conclusion": "success",
+        "url": "https://github.com/Pranesh-I/migrationguard/actions/runs/50103130566",
+        "head_sha": "de6348d9f77f63091ed967d758120d2c14af7542"
+      }
+    ],
+    "merged_prs": [
+      {
+        "number": 1,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/1",
+        "merged_at": "2026-12-04T07:04:13Z"
+      },
+      {
+        "number": 2,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/2",
+        "merged_at": "2026-12-04T16:00:56Z"
+      },
+      {
+        "number": 3,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/3",
+        "merged_at": "2026-12-07T05:09:50Z"
+      },
+      {
+        "number": 4,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/4",
+        "merged_at": "2026-12-07T14:11:46Z"
+      },
+      {
+        "number": 5,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/5",
+        "merged_at": "2026-12-08T09:16:15Z"
+      },
+      {
+        "number": 6,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/6",
+        "merged_at": "2026-12-11T06:17:50Z"
+      },
+      {
+        "number": 7,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/7",
+        "merged_at": "2026-12-12T06:39:32Z"
+      },
+      {
+        "number": 8,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/8",
+        "merged_at": "2026-12-15T18:29:59Z"
+      },
+      {
+        "number": 9,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/9",
+        "merged_at": "2026-12-15T19:18:09Z"
+      },
+      {
+        "number": 10,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/10",
+        "merged_at": "2026-12-15T19:30:54Z"
+      },
+      {
+        "number": 11,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/11",
+        "merged_at": "2026-12-17T15:55:03Z"
+      },
+      {
+        "number": 12,
+        "url": "https://github.com/Pranesh-I/migrationguard/pull/12",
+        "merged_at": "2026-12-17T16:32:43Z"
+      }
+    ],
+    "demo_checks": [
+      {
+        "number": 4,
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/4",
+        "check_id": 154472400425,
+        "head_sha": "7fd26c8e540ca8bfdbefd3cbe6f796fdf990d8b2",
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/f80a23fa-8ee1-42a0-929b-a992f1edb60a"
+      },
+      {
+        "number": 5,
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/5",
+        "check_id": 154472697140,
+        "head_sha": "ff029976377b09139dcd2e44237c712e6c5d7dd4",
+        "conclusion": "success",
+        "details_url": "https://staging.migrationguard.test/reports/317e67db-7b15-4001-a18d-857e72de8ab1"
+      },
+      {
+        "number": 6,
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/6",
+        "check_id": 154472851841,
+        "head_sha": "ffd7a778f99efcb272284580c3958a5ba57fe93d",
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/f0cebbd3-dfa4-4dfe-a903-ffe3209266d7"
+      },
+      {
+        "number": 7,
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/7",
+        "check_id": 154472535196,
+        "head_sha": "52755c865e72542286c26361914be4101ef833c6",
+        "conclusion": "failure",
+        "details_url": "https://staging.migrationguard.test/reports/f48d0092-114a-4551-938b-0c3fca372926"
+      },
+      {
+        "number": 8,
+        "url": "https://github.com/Pranesh-I/migrationguard-demo/pull/8",
+        "check_id": 154477835454,
+        "head_sha": "3c94d72cd71b0a3987b1b922fb6c6a31a0f4899f",
+        "conclusion": "action_required",
+        "details_url": "https://staging.migrationguard.test/reports/5dad83c7-4164-4deb-a2ef-50d164a12263"
+      }
+    ],
+    "production_approval_verified": true
+  },
+  "host_smoke": [
+    {
+      "environment": "staging",
+      "origin": "https://staging.migrationguard.test",
+      "tag": "v0.1.0",
+      "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+      "revision": "0017_retention_markers",
+      "images": {
+        "api": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "worker": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "dispatcher": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+      },
+      "https_ready": {
+        "postgresql": true,
+        "redis": true
+      },
+      "https_frontend": true,
+      "anonymous_denied": true,
+      "authenticated_project_read": true,
+      "authenticated_worker_ping": true,
+      "host_receipt_signature_verified": true,
+      "current_release_pointer_matches": true
+    },
+    {
+      "environment": "production",
+      "origin": "https://production.migrationguard.test",
+      "tag": "v0.1.0",
+      "commit": "35007888b37fb10ce3526671b54ab02cf7913a26",
+      "manifest_sha256": "2a8101fd24adeb38657876424fa93e9328216f381de4ac741ff4d27051a16eb0",
+      "revision": "0017_retention_markers",
+      "images": {
+        "api": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "worker": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "dispatcher": "ghcr.io/pranesh-i/migrationguard/backend@sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+        "web": "ghcr.io/pranesh-i/migrationguard/web@sha256:4df82dff9a592e87c5df1c31e25d449cba50bb0e1194b332b54ad1df2cef717f"
+      },
+      "https_ready": {
+        "postgresql": true,
+        "redis": true
+      },
+      "https_frontend": true,
+      "anonymous_denied": true,
+      "authenticated_project_read": true,
+      "authenticated_worker_ping": true,
+      "host_receipt_signature_verified": true,
+      "current_release_pointer_matches": true
+    }
+  ],
+  "secret_boundaries": [
+    {
+      "environment": "staging",
+      "arbitrary_sudo_denied": true,
+      "secret_read_denied": true,
+      "source_write_denied": true,
+      "docker_denied": true,
+      "invalid_gateway_denied": true,
+      "secret_owner_mode_checked": true,
+      "unprivileged_api_container": true
+    },
+    {
+      "environment": "production",
+      "arbitrary_sudo_denied": true,
+      "secret_read_denied": true,
+      "source_write_denied": true,
+      "docker_denied": true,
+      "invalid_gateway_denied": true,
+      "secret_owner_mode_checked": true,
+      "unprivileged_api_container": true
+    }
+  ],
+  "runner_boundaries": [
+    {
+      "environment": "production",
+      "controller_active": true,
+      "rootless_engine": true,
+      "runner_secret_mode_private": true,
+      "paired_origin_matches": true,
+      "blocked_network_paths": {
+        "192.168.112.11:5432": true,
+        "192.168.112.11:6379": true,
+        "192.168.112.11:2375": true,
+        "192.168.112.11:2376": true,
+        "192.168.112.11:8000": true,
+        "192.168.112.11:8080": true,
+        "192.168.112.10:443": true
+      },
+      "platform_secret_denied": true,
+      "root_docker_socket_denied": true
+    },
+    {
+      "environment": "staging",
+      "controller_active": true,
+      "rootless_engine": true,
+      "runner_secret_mode_private": true,
+      "paired_origin_matches": true,
+      "blocked_network_paths": {
+        "192.168.112.10:5432": true,
+        "192.168.112.10:6379": true,
+        "192.168.112.10:2375": true,
+        "192.168.112.10:2376": true,
+        "192.168.112.10:8000": true,
+        "192.168.112.10:8080": true,
+        "192.168.112.11:443": true
+      },
+      "platform_secret_denied": true,
+      "root_docker_socket_denied": true
+    }
+  ],
+  "report_access": [
+    {
+      "environment": "staging",
+      "reports": [
+        {
+          "report_id": "f80a23fa-8ee1-42a0-929b-a992f1edb60a",
+          "status": 200,
+          "verdict": "BLOCK"
+        },
+        {
+          "report_id": "317e67db-7b15-4001-a18d-857e72de8ab1",
+          "status": 200,
+          "verdict": "PASS"
+        },
+        {
+          "report_id": "f0cebbd3-dfa4-4dfe-a903-ffe3209266d7",
+          "status": 200,
+          "verdict": "BLOCK"
+        },
+        {
+          "report_id": "f48d0092-114a-4551-938b-0c3fca372926",
+          "status": 200,
+          "verdict": "BLOCK"
+        },
+        {
+          "report_id": "5dad83c7-4164-4deb-a2ef-50d164a12263",
+          "status": 200,
+          "verdict": "REVIEW"
+        }
+      ]
+    },
+    {
+      "environment": "production",
+      "reports": [
+        {
+          "report_id": "f80a23fa-8ee1-42a0-929b-a992f1edb60a",
+          "status": 404
+        },
+        {
+          "report_id": "317e67db-7b15-4001-a18d-857e72de8ab1",
+          "status": 404
+        },
+        {
+          "report_id": "f0cebbd3-dfa4-4dfe-a903-ffe3209266d7",
+          "status": 404
+        },
+        {
+          "report_id": "f48d0092-114a-4551-938b-0c3fca372926",
+          "status": 404
+        },
+        {
+          "report_id": "5dad83c7-4164-4deb-a2ef-50d164a12263",
+          "status": 404
+        }
+      ]
+    }
+  ],
+  "recovery": {
+    "synthetic_restore_drills": {
+      "staging": {
+        "status": "restored",
+        "backup_id": "mg-staging-20261217T044123Z-4d391667156745a3b3311087ee976c2b",
+        "pruned": 0,
+        "snapshot_at": "2026-12-17T04:41:23.323814+00:00",
+        "backup_seconds": 1.07,
+        "revision": "0016_github_check_outbox",
+        "restore_seconds": 2.299,
+        "recovery_point_age_seconds": 4.134,
+        "environment": "staging",
+        "tenant_verified": true,
+        "snapshot_verified": true,
+        "report_verified": true,
+        "cross_tenant_isolation": true,
+        "pending_job_recovered_after_redis_loss": true,
+        "consistent_exported_snapshot": true,
+        "tamper_rejected_before_restore": true,
+        "nonempty_target_rejected": true,
+        "failed_dump_not_published": true,
+        "scheduled_timer_backup_verified": true
+      },
+      "production": {
+        "status": "restored",
+        "backup_id": "mg-production-20261217T044137Z-00791f6ae7b74433a04677f11c300078",
+        "pruned": 0,
+        "snapshot_at": "2026-12-17T04:41:37.580669+00:00",
+        "backup_seconds": 0.852,
+        "revision": "0016_github_check_outbox",
+        "restore_seconds": 1.769,
+        "recovery_point_age_seconds": 3.21,
+        "environment": "production",
+        "tenant_verified": true,
+        "snapshot_verified": true,
+        "report_verified": true,
+        "cross_tenant_isolation": true,
+        "pending_job_recovered_after_redis_loss": true,
+        "consistent_exported_snapshot": true,
+        "tamper_rejected_before_restore": true,
+        "nonempty_target_rejected": true,
+        "failed_dump_not_published": true,
+        "scheduled_timer_backup_verified": true
+      }
+    },
+    "verified_offhost_ciphertext_copies": [
+      {
+        "environment": "staging",
+        "backup_id": "mg-staging-20261217T155842Z-f316a3fbb30741df9e0b28c23c682db7",
+        "revision": "0016_github_check_outbox",
+        "sha256": "a3e7ef21bc7e2d2f0d37493bf365369093d82cea562b6389fefdcd8adcc24760",
+        "bytes": 138375
+      },
+      {
+        "environment": "production",
+        "backup_id": "mg-production-20261217T155819Z-5e3f324c4ae54d739b8394399217bb3d",
+        "revision": "0016_github_check_outbox",
+        "sha256": "c7684146d9bde063cd979692fde37782103a6ed9d6ecf310a637f58a31348172",
+        "bytes": 119968
+      },
+      {
+        "environment": "staging",
+        "backup_id": "mg-staging-20261217T165256Z-16c31426ddfa4c8fae0ce034871d7c48",
+        "revision": "0017_retention_markers",
+        "sha256": "cde2be30b683e69b2eefd388f79741aeaf8a59eb40453ebf5f4066412c6ebae3",
+        "bytes": 151768
+      },
+      {
+        "environment": "production",
+        "backup_id": "mg-production-20261217T165254Z-3a785db63ffe485f93dee17c5ff4f2c7",
+        "revision": "0017_retention_markers",
+        "sha256": "d4c363289a03e0acd7507b683bfc7bc44adc37f94d1be51aebd2ae40acac0245",
+        "bytes": 123311
+      }
+    ],
+    "live_operations": [
+      {
+        "environment": "staging",
+        "active_timers": {
+          "monitor": "active",
+          "backup": "active",
+          "retention": "active",
+          "operations": "active"
+        },
+        "latest_backup_id": "mg-staging-20261218T025825Z-9e303d6b1f884e03947b2b13706fe9cc",
+        "backup_revision": "0017_retention_markers",
+        "backup_age_seconds": 858,
+        "operations_status": "healthy",
+        "alert_codes": []
+      },
+      {
+        "environment": "production",
+        "active_timers": {
+          "monitor": "active",
+          "backup": "active",
+          "retention": "active",
+          "operations": "active"
+        },
+        "latest_backup_id": "mg-production-20261218T025829Z-b4be0aa27e5443eaa3348c556778288e",
+        "backup_revision": "0017_retention_markers",
+        "backup_age_seconds": 852,
+        "operations_status": "healthy",
+        "alert_codes": []
+      }
+    ]
+  },
+  "latest_offhost_copies": [
+    {
+      "environment": "staging",
+      "status": "copied_and_verified",
+      "backup_id": "mg-staging-20261218T025825Z-9e303d6b1f884e03947b2b13706fe9cc",
+      "bytes": 151768
+    },
+    {
+      "environment": "production",
+      "status": "copied_and_verified",
+      "backup_id": "mg-production-20261218T025829Z-b4be0aa27e5443eaa3348c556778288e",
+      "bytes": 123311
+    }
+  ],
+  "all_six_authenticated_recovery_copies": true,
+  "documentation": {
+    "docs_checked": [
+      "README.md",
+      "docs/demo.md",
+      "docs/runbooks/clean-clone.md",
+      "docs/runbooks/operator-handoff.md",
+      "docs/runbooks/environment-ops.md",
+      "docs/runbooks/runner.md",
+      "docs/runbooks/deploy.md",
+      "docs/runbooks/backup.md",
+      "docs/runbooks/staging-production-delivery.md",
+      "docs/runbooks/security-checks.md",
+      "docs/runbooks/incidents.md",
+      "docs/runbooks/immutable-release.md",
+      "docs/runbooks/task-089-verification.md"
+    ],
+    "local_links_checked": 135,
+    "missing": []
+  },
+  "tenant_test_evidence": {
+    "release_integration_job": 154449215007,
+    "corrected_main_integration_job": 154476668706,
+    "status": "success",
+    "test_paths": [
+      "backend/tests/integration/test_dashboard_security.py",
+      "backend/tests/integration/test_tenancy.py"
+    ]
+  },
+  "limitations": [
+    "Private VMware deployment on one Windows workstation; off-host encrypted copies are on separate VM-independent operator storage, but physically independent/offline recovery copies and an automated off-host pull are pending.",
+    "Staging quick-tunnel hostname changes and the staging GitHub reconciler is an operator-started ephemeral container that needs restarting after host reboot.",
+    "Restore drills used disposable synthetic fixtures; current actual platform archives were authenticated, with no destructive live restore or actual release rollback.",
+    "Historical privileged-source and shared numeric UID exposure accepted by the owner in task 089. Reviewed OS package exceptions expire 2027-01-15.",
+    "Operations inbox has no external alert destination; measured performance and recovery come from the documented workload and fixture."
+  ],
+  "decision": "Release acceptance closed for the documented local deployment and verified scope; environmental follow-ups recorded."
+}
