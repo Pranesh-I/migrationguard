@@ -30,3 +30,17 @@ sudo bash /opt/migrationguard/infra/deploy/compose-host.sh staging up -d --no-bu
 ```
 
 Use the `up` command after an intentional operator stop, or when activating this service for the first time on a released staging host. Before a first activation, stop the previous one-off reconciler to avoid running two instances. A staging VM reboot with zero queued or running jobs proved automatic startup on v0.1.0 and verified TLS PostgreSQL/Redis readiness. The existing public ingress uses a quick-tunnel hostname that may change after reboot. The operations inbox remains the alert destination until an external destination is authorized.
+
+## Remaining operational items
+
+The original 90 build tasks are Done and Verified. The same Excel tracker records three completed operational follow-ups and these five remaining items. Status checked on 18 December 2026.
+
+| Tracker ID | Pending item | Required completion |
+| --- | --- | --- |
+| OF-04 | Separate offline recovery key custody | The operator provides a protected offline destination. Copy and verify recovery identities and trusted signing public keys there. |
+| OF-05 | Stable staging webhook hostname | Provision stable ingress, update the webhook configuration and verify signed webhook delivery and report access. |
+| OF-06 | External operational alerts | Select and authorize a destination, configure delivery and verify a test alert and recovery notification. |
+| OF-07 | Review and merge operational follow-up changes | [PR #14](https://github.com/Pranesh-I/migrationguard/pull/14) remains open against main. Review the latest commit and required CI checks, then use a normal merge commit preserving the individual task commits. |
+| OF-08 | Reassess expiring security exceptions | Rerun scans and reassess the [reviewed findings](../security-reviewed-findings.json) before their 15 January 2027 expiry. Remediate or renew reviewed exceptions with evidence. |
+
+Shared Google project quota errors remain an operating limitation handled by bounded read and scheduler retries. The automated upload follow-up is complete. The successful scheduled run verified 20 files and the repeat uploaded zero files.

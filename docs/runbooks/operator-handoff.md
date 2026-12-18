@@ -80,7 +80,9 @@ Use the matching `production` environment only on its own host. Avoid printing f
 
 The initial targets are staging submission p95 under 500 ms, oldest queued work under 120 seconds, restore within one hour and a valid backup no more than 24 hours old. Review the local operations inbox and runner journal regularly. The operations inbox has local owner alerts; external notification destinations require a later configured integration. Backups run twice daily after activation; retention runs daily. Verify the first successful timer execution and an independent off-host copy before relying on actual scheduled recovery. Default retention durations and exact-replay behavior are listed in [incident response](incidents.md#retention).
 
-## Current candidate evidence and open operational items
+## Task 088 candidate evidence and operational items
+
+This section retains the candidate-stage review. The final release acceptance and current operational follow-ups below supersede its release-gate and timer status.
 
 At task 088 the clean clone verifies the candidate's local development workflow. The golden and four control PRs were verified against the existing local staging installation using a scoped temporary reconciler preview, and the real staged-rename SQL was exercised in a disposable PostgreSQL target. The stage report links and screenshots are in [demo evidence](../demo.md). Release, deployment, recovery, rollback and retention drills are recorded in [task 081](task-081-verification.md), [task 082](task-082-verification.md), [task 083](task-083-verification.md), [task 084](task-084-verification.md) and [task 085](task-085-verification.md). These are verification records for the documented scope. A hosted release tag, final main-push CI, signed live production promotion and production acceptance remain release-gate work; the current candidate is on the shared release-and-handoff branch.
 
@@ -95,7 +97,7 @@ Retain the exact candidate/release SHA and CI URLs, verified dependency/image sc
 
 ## Task 089 release status
 
-The official v0.1.0 release was deployed to staging and promoted to production after the recorded owner approval. See [the production deployment verification](task-089-verification.md) for the exact manifest, both signed receipts, fresh staging controls, security disposition, operational timers and verified recovery copies. Task 090 closes the release acceptance record. The [operational follow-up](operational-followup.md) records the independent encrypted archive copies, scheduled local pulls, verified automatic staging reconciler startup and outstanding offline identity storage.
+The official v0.1.0 release was deployed to staging and promoted to production after the recorded owner approval. See [the production deployment verification](task-089-verification.md) for the exact manifest, both signed receipts, fresh staging controls, security disposition, operational timers and verified recovery copies. Task 090 closes the release acceptance record. The [operational follow-up](operational-followup.md) records independent encrypted Drive storage, verified scheduled uploads, automatic staging reconciler startup and all remaining operator actions, including the separate offline key destination.
 
 ## Final release acceptance
 

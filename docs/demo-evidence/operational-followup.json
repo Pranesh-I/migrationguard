@@ -182,9 +182,11 @@
     "implementation_pr_ci": 50220071002
   },
   "open": [
-    "Independent offline age identity custody pending operator destination",
-    "Future Google Drive copies require an upload mechanism or an operator transfer",
-    "External alert destination and stable webhook hostname pending provisioning"
+    "OF-04: Independent offline recovery identities and trusted signing public keys await the operator destination",
+    "OF-05: Stable staging webhook hostname pending provisioning and verification",
+    "OF-06: External operational alert destination pending authorization, configuration and verification",
+    "OF-07: Operational follow-up PR #14 awaits review and a normal merge commit into main",
+    "OF-08: Reviewed security exceptions require reassessment before 2027-01-15"
   ],
   "automated_drive_upload": {
     "scope": "drive",
@@ -221,5 +223,6 @@
     "last_success_preserved_on_failure": true,
     "offline_key_destination": "pending operator destination",
     "limitation": "Shared rclone OAuth project can return Drive quota errors. Read retries and scheduler retries are bounded."
-  }
+  },
+  "open_items_reviewed_on": "2026-12-18"
 }

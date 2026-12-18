@@ -1205,11 +1205,13 @@
     ]
   },
   "limitations": [
-    "Private VMware deployment on one Windows workstation; off-host encrypted copies are on separate VM-independent operator storage, but physically independent/offline recovery copies and an automated off-host pull are pending.",
-    "Staging quick-tunnel hostname changes and the staging GitHub reconciler is an operator-started ephemeral container that needs restarting after host reboot.",
+    "Both platform VMs run on one workstation. Subsequent operational follow-up verified independent private Drive storage and scheduled uploads, including all 20 files across 10 signed backup pairs. The offline recovery identity and trusted signing public key copy awaits the operator destination.",
+    "Staging quick-tunnel hostname changes. Subsequent operational follow-up verified digest-pinned Compose reconciler startup after a host reboot. A stable webhook hostname remains pending.",
     "Restore drills used disposable synthetic fixtures; current actual platform archives were authenticated, with no destructive live restore or actual release rollback.",
     "Historical privileged-source and shared numeric UID exposure accepted by the owner in task 089. Reviewed OS package exceptions expire 2027-01-15.",
     "Operations inbox has no external alert destination; measured performance and recovery come from the documented workload and fixture."
   ],
-  "decision": "Release acceptance closed for the documented local deployment and verified scope; environmental follow-ups recorded."
+  "decision": "Release acceptance closed for the documented local deployment and verified scope; environmental follow-ups recorded.",
+  "limitations_updated_on": "2026-12-18",
+  "current_operational_followup": "docs/demo-evidence/operational-followup.json"
 }
