@@ -93,3 +93,11 @@ def test_migration_failure_never_replaces_services(tmp_path, monkeypatch):
         host.apply_verified(MANIFEST, "c" * 64, "staging", 1, state=tmp_path)
     assert any("run" in args and "migrate" in args for args in calls)
     assert not any("up" in args for args in calls)
+
+
+def test_staging_delivery_includes_digest_pinned_reconciler():
+    staging = host.compose("staging", Path("release.env"))
+    production = host.compose("production", Path("release.env"))
+    assert "github-reconciler" in host.platform_services(staging)
+    assert "github-reconciler" not in host.platform_services(production)
+    assert str(host.ROOT / "compose.github.yaml") in staging
