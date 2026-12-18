@@ -185,5 +185,41 @@
     "Independent offline age identity custody pending operator destination",
     "Future Google Drive copies require an upload mechanism or an operator transfer",
     "External alert destination and stable webhook hostname pending provisioning"
-  ]
+  ],
+  "automated_drive_upload": {
+    "scope": "drive",
+    "operator_approved": true,
+    "folder_pinned_on_every_operation": true,
+    "credentials_acl": "operator and SYSTEM only",
+    "ciphertext_and_signed_receipts_only": true,
+    "scheduled_fresh_pair": {
+      "started_at": "2026-12-18T09:14:20.3746108+00:00",
+      "finished_at": "2026-12-18T09:15:45.5119294+00:00",
+      "task_result": 0,
+      "backups": 10,
+      "verified_files": 20,
+      "uploaded_files": 2
+    },
+    "recurring_task_repeat": {
+      "started_at": "2026-12-18T09:21:51.7935435+00:00",
+      "finished_at": "2026-12-18T09:22:01.0369823+00:00",
+      "status": "success",
+      "backups": 10,
+      "drive_verified": 20,
+      "drive_uploaded": 0,
+      "task_result": 0
+    },
+    "schedule_local": [
+      "09:00",
+      "21:00"
+    ],
+    "catch_up": true,
+    "overlap_policy": "IgnoreNew",
+    "failure_retry_count": 3,
+    "failure_retry_interval_minutes": 2,
+    "observed_failure_exit": 1,
+    "last_success_preserved_on_failure": true,
+    "offline_key_destination": "pending operator destination",
+    "limitation": "Shared rclone OAuth project can return Drive quota errors. Read retries and scheduler retries are bounded."
+  }
 }
