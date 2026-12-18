@@ -1,0 +1,189 @@
+{
+  "verified_at": "2026-12-18T04:05:12.987853+00:00",
+  "release": "v0.1.0",
+  "storage": {
+    "verified_files": 12,
+    "verified": [
+      {
+        "backup_id": "mg-production-20261217T155819Z-5e3f324c4ae54d739b8394399217bb3d",
+        "name": "mg-production-20261217T155819Z-5e3f324c4ae54d739b8394399217bb3d.database.dump.age",
+        "file": "database.dump.age",
+        "expected_sha256": "c7684146d9bde063cd979692fde37782103a6ed9d6ecf310a637f58a31348172",
+        "received_sha256": "c7684146d9bde063cd979692fde37782103a6ed9d6ecf310a637f58a31348172",
+        "expected_size": 119968,
+        "received_size": 119968,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-production-20261217T155819Z-5e3f324c4ae54d739b8394399217bb3d",
+        "name": "mg-production-20261217T155819Z-5e3f324c4ae54d739b8394399217bb3d.receipt.json",
+        "file": "receipt.json",
+        "expected_sha256": "4ac62189542a23632064996c7086e6132daf010fbdc544b9857e5c7491e849da",
+        "received_sha256": "4ac62189542a23632064996c7086e6132daf010fbdc544b9857e5c7491e849da",
+        "expected_size": 582,
+        "received_size": 582,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-production-20261217T165254Z-3a785db63ffe485f93dee17c5ff4f2c7",
+        "name": "mg-production-20261217T165254Z-3a785db63ffe485f93dee17c5ff4f2c7.database.dump.age",
+        "file": "database.dump.age",
+        "expected_sha256": "d4c363289a03e0acd7507b683bfc7bc44adc37f94d1be51aebd2ae40acac0245",
+        "received_sha256": "d4c363289a03e0acd7507b683bfc7bc44adc37f94d1be51aebd2ae40acac0245",
+        "expected_size": 123311,
+        "received_size": 123311,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-production-20261217T165254Z-3a785db63ffe485f93dee17c5ff4f2c7",
+        "name": "mg-production-20261217T165254Z-3a785db63ffe485f93dee17c5ff4f2c7.receipt.json",
+        "file": "receipt.json",
+        "expected_sha256": "08d5c4f5e85f1cf010af2d950e2d0ae2af701f9b96abad71ed2e56ce7472c3af",
+        "received_sha256": "08d5c4f5e85f1cf010af2d950e2d0ae2af701f9b96abad71ed2e56ce7472c3af",
+        "expected_size": 580,
+        "received_size": 580,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-production-20261218T025829Z-b4be0aa27e5443eaa3348c556778288e",
+        "name": "mg-production-20261218T025829Z-b4be0aa27e5443eaa3348c556778288e.database.dump.age",
+        "file": "database.dump.age",
+        "expected_sha256": "3b2c7082ba611c7e1c0fa9c4ace1f0953b25c40f1d6533d3e4cdc5da2a3b7cf4",
+        "received_sha256": "3b2c7082ba611c7e1c0fa9c4ace1f0953b25c40f1d6533d3e4cdc5da2a3b7cf4",
+        "expected_size": 123311,
+        "received_size": 123311,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-production-20261218T025829Z-b4be0aa27e5443eaa3348c556778288e",
+        "name": "mg-production-20261218T025829Z-b4be0aa27e5443eaa3348c556778288e.receipt.json",
+        "file": "receipt.json",
+        "expected_sha256": "7733a3cd20f1e4837cf8fd89aa2beb1b12a9161f5ed6eba3e578439e14f825b3",
+        "received_sha256": "7733a3cd20f1e4837cf8fd89aa2beb1b12a9161f5ed6eba3e578439e14f825b3",
+        "expected_size": 580,
+        "received_size": 580,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-staging-20261217T155842Z-f316a3fbb30741df9e0b28c23c682db7",
+        "name": "mg-staging-20261217T155842Z-f316a3fbb30741df9e0b28c23c682db7.database.dump.age",
+        "file": "database.dump.age",
+        "expected_sha256": "a3e7ef21bc7e2d2f0d37493bf365369093d82cea562b6389fefdcd8adcc24760",
+        "received_sha256": "a3e7ef21bc7e2d2f0d37493bf365369093d82cea562b6389fefdcd8adcc24760",
+        "expected_size": 138375,
+        "received_size": 138375,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-staging-20261217T155842Z-f316a3fbb30741df9e0b28c23c682db7",
+        "name": "mg-staging-20261217T155842Z-f316a3fbb30741df9e0b28c23c682db7.receipt.json",
+        "file": "receipt.json",
+        "expected_sha256": "cf31b71d331c06f41fd29e27a9f4eb2ea91ef5cccfcd1e9a0132fc53a2ffd844",
+        "received_sha256": "cf31b71d331c06f41fd29e27a9f4eb2ea91ef5cccfcd1e9a0132fc53a2ffd844",
+        "expected_size": 575,
+        "received_size": 575,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-staging-20261217T165256Z-16c31426ddfa4c8fae0ce034871d7c48",
+        "name": "mg-staging-20261217T165256Z-16c31426ddfa4c8fae0ce034871d7c48.database.dump.age",
+        "file": "database.dump.age",
+        "expected_sha256": "cde2be30b683e69b2eefd388f79741aeaf8a59eb40453ebf5f4066412c6ebae3",
+        "received_sha256": "cde2be30b683e69b2eefd388f79741aeaf8a59eb40453ebf5f4066412c6ebae3",
+        "expected_size": 151768,
+        "received_size": 151768,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-staging-20261217T165256Z-16c31426ddfa4c8fae0ce034871d7c48",
+        "name": "mg-staging-20261217T165256Z-16c31426ddfa4c8fae0ce034871d7c48.receipt.json",
+        "file": "receipt.json",
+        "expected_sha256": "a4c0ee55fdfd38a4e4665953631904ee9b99c85ec483e0a21dd29e436790767f",
+        "received_sha256": "a4c0ee55fdfd38a4e4665953631904ee9b99c85ec483e0a21dd29e436790767f",
+        "expected_size": 574,
+        "received_size": 574,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-staging-20261218T025825Z-9e303d6b1f884e03947b2b13706fe9cc",
+        "name": "mg-staging-20261218T025825Z-9e303d6b1f884e03947b2b13706fe9cc.database.dump.age",
+        "file": "database.dump.age",
+        "expected_sha256": "abab412149bd643c18ef0268bef3a625fc9b6bb2a8c7d339becab4115e1cd203",
+        "received_sha256": "abab412149bd643c18ef0268bef3a625fc9b6bb2a8c7d339becab4115e1cd203",
+        "expected_size": 151768,
+        "received_size": 151768,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      },
+      {
+        "backup_id": "mg-staging-20261218T025825Z-9e303d6b1f884e03947b2b13706fe9cc",
+        "name": "mg-staging-20261218T025825Z-9e303d6b1f884e03947b2b13706fe9cc.receipt.json",
+        "file": "receipt.json",
+        "expected_sha256": "8c0ff874a1be2719503d277442699abc1b92131e5e747175574e4ac260312345",
+        "received_sha256": "8c0ff874a1be2719503d277442699abc1b92131e5e747175574e4ac260312345",
+        "expected_size": 575,
+        "received_size": 575,
+        "private": true,
+        "parent_verified": true,
+        "verified": true
+      }
+    ],
+    "folder_owner_only": true,
+    "private_identities_uploaded": false
+  },
+  "scheduled_pull": {
+    "initial_exit_code": 0,
+    "verified_pairs": 6,
+    "scheduler": "Windows Task Scheduler",
+    "local_daily_times": [
+      "09:00",
+      "21:00"
+    ],
+    "destination": "private operator store"
+  },
+  "staging_reconciler": {
+    "staging_boot_changed": true,
+    "automatic_reconciler_started": true,
+    "backend_digest": "sha256:7b4a71c09cc52daef0b17061a2d3130dfab6ad8233536557d7b1012cf28be6e8",
+    "restart_policy": "unless-stopped",
+    "privileged": false,
+    "runtime_user": "migrationguard",
+    "postgresql_ready": true,
+    "redis_ready": true,
+    "recently_reconciled_demo_prs": 8,
+    "demo_fixture_ready": true,
+    "deployed_source": "29d36413f055b8d934cd381d0fb11c04ab205b39"
+  },
+  "verification": {
+    "host_tests_passed": 70,
+    "host_admin_tests_skipped": 2,
+    "lint": "pass",
+    "implementation_pr_ci": 50220071002
+  },
+  "open": [
+    "Independent offline age identity custody pending operator destination",
+    "Future Google Drive copies require an upload mechanism or an operator transfer",
+    "External alert destination and stable webhook hostname pending provisioning"
+  ]
+}
