@@ -96,3 +96,7 @@ Retain the exact candidate/release SHA and CI URLs, verified dependency/image sc
 ## Task 089 release status
 
 The official v0.1.0 release was deployed to staging and promoted to production after the recorded owner approval. See [the production deployment verification](task-089-verification.md) for the exact manifest, both signed receipts, fresh staging controls, security disposition, operational timers and verified recovery copies. Task 090 closes the release acceptance record. The operator still needs physically independent/offline recovery storage and a durable staging reconciler startup procedure.
+
+## Final release acceptance
+
+Task 090 closes the v0.1.0 build checklist for the verified private deployment. Read the [release acceptance checklist](release-acceptance.md) for the final evidence, current backup and operations status, and explicit owner follow-ups.
